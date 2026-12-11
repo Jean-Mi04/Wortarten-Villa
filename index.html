@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Wortarten-Villa</title>
+<style>
+  :root{--ink:#1f2a44;--bg:#f6f1e7;--card:#fff;--gold:#f5b301}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:'Avenir Next','Nunito','Segoe UI',system-ui,sans-serif;-webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* Kopfleiste */
+  header{display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap}
+  header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap}
+  .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:.3rem .8rem;font-weight:700;white-space:nowrap}
+  #money{background:var(--gold);color:var(--ink);font-size:1.05rem}
+  header select,header .hbtn{background:#fff;color:var(--ink);border:0;border-radius:99px;padding:.35rem .8rem;font:inherit;font-weight:600}
+
+  main{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:1rem;max-width:1200px;width:100%;margin:0 auto}
+
+  /* Satz */
+  #sentenceCard{background:var(--card);border-radius:18px;padding:1rem 1.2rem;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+  .label{font-size:.85rem;opacity:.65;margin-bottom:.4rem;font-weight:600}
+  #sentence{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;min-height:3.5rem}
+  .chip{font-size:1.7rem;font-weight:700;padding:.35rem .8rem;border-radius:14px;background:#fff;border:3px solid var(--ink);
+    box-shadow:0 4px 0 var(--ink);touch-action:none;cursor:grab;position:relative;transition:transform .1s}
+  .chip.sel{outline:4px solid var(--gold);outline-offset:2px}
+  .chip.done{box-shadow:none;cursor:default;color:#fff;border-color:transparent}
+  .chip.other{border:3px dashed #c9c2b3;box-shadow:none;color:#8a8370;background:#faf8f3;cursor:pointer}
+  .chip.dragging{opacity:.25}
+  .punct{font-size:1.7rem;font-weight:700;margin-left:-.4rem}
+  #ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) scale(1.08) rotate(-3deg);
+    box-shadow:0 10px 20px rgba(0,0,0,.25)}
+
+  /* Übersetzung */
+  #transBar{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;background:#fff7dd;border:2px solid #f0d98a;
+    border-radius:14px;padding:.55rem .9rem;min-height:3.2rem;font-size:1.25rem}
+  #transBar .hint{opacity:.6;font-size:1rem}
+  .speak{border:0;background:var(--ink);color:#fff;border-radius:99px;padding:.3rem .75rem;font-size:1rem;font-weight:700}
+  .tw{font-weight:800}
+
+  /* Felder */
+  #fields{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .field{border-radius:18px;padding:.7rem .8rem;min-height:9.5rem;border:4px dashed;background:#fff;display:flex;flex-direction:column;
+    transition:transform .15s, background .2s;position:relative}
+  .field h3{margin:0;font-size:1.3rem;display:flex;justify-content:space-between;align-items:baseline;gap:.3rem}
+  .field h3 small{font-size:.8rem;opacity:.7;font-weight:600}
+  .field .expl{font-size:.92rem;line-height:1.3;margin:.35rem 0;overflow:hidden;max-height:7rem;transition:max-height .5s, opacity .5s, margin .5s}
+  .field .expl.gone{max-height:0;opacity:0;margin:0}
+  .field .stars{position:absolute;right:.6rem;bottom:.4rem;font-size:.8rem;opacity:.75}
+  .field .got{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:auto;padding-top:.3rem}
+  .field .got span{font-size:.95rem;font-weight:700;color:#fff;border-radius:8px;padding:.1rem .45rem}
+  .field.over{transform:scale(1.04)}
+  .field.ok{animation:ok .5s}
+  .field.bad{animation:bad .45s}
+  .field.hintme{animation:pulse 1s infinite}
+  @keyframes ok{40%{background:#d1fadf;transform:scale(1.05)}}
+  @keyframes bad{20%,60%{transform:translateX(-8px);background:#fde2e2}40%,80%{transform:translateX(8px)}}
+  @keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 0 6px rgba(245,179,1,.6)}}
+
+  #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
+  .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#b07d00;pointer-events:none;animation:fly 1s forwards}
+  @keyframes fly{to{transform:translateY(-70px);opacity:0}}
+
+  /* Overlays */
+  .overlay{position:fixed;inset:0;background:rgba(20,26,50,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:1rem}
+  .panel{background:var(--bg);border-radius:22px;padding:1.3rem 1.5rem;max-width:960px;width:100%;max-height:96vh;overflow:auto;
+    box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .panel h2{margin:.1rem 0 .6rem}
+  .levels{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:.8rem 0}
+  .lvl{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:.9rem;text-align:left;box-shadow:0 5px 0 var(--ink)}
+  .lvl:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .lvl b{font-size:1.25rem;display:block;margin-bottom:.3rem}
+  .tags{display:flex;flex-wrap:wrap;gap:.25rem}
+  .tag{color:#fff;border-radius:8px;padding:.08rem .45rem;font-size:.85rem;font-weight:700}
+  .big{background:var(--gold);border:3px solid var(--ink);border-radius:16px;padding:.6rem 1.3rem;font-weight:800;font-size:1.15rem;
+    box-shadow:0 4px 0 var(--ink)}
+  .big.sec{background:#fff}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+
+  /* Villa */
+  #villaWrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem}
+  @media (max-width:760px){#villaWrap{grid-template-columns:1fr}}
+  #villaSvg{width:100%;border-radius:16px;background:#bfe3ff;display:block}
+  #shop{display:flex;flex-direction:column;gap:.5rem}
+  .shopcat{font-weight:800;margin-top:.4rem}
+  .item{display:flex;align-items:center;gap:.6rem;background:#fff;border-radius:12px;padding:.45rem .6rem;border:2px solid #e5dfd2}
+  .item .ic{font-size:1.5rem;width:2rem;text-align:center}
+  .item .nm{flex:1;font-weight:600}
+  .item button{border:2px solid var(--ink);background:var(--gold);border-radius:10px;padding:.25rem .6rem;font-weight:800}
+  .item button:disabled{background:#eee;color:#999;border-color:#ccc;cursor:default}
+  .item.owned{background:#eefbf1;border-color:#9fdcb0}
+  .swatches{display:flex;gap:.35rem;flex-wrap:wrap}
+  .sw{width:2rem;height:2rem;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #bbb}
+  .sw.on{box-shadow:0 0 0 3px var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏡 Wortarten-Villa</h1>
+  <span class="pill" id="lvlPill">Stufe 1</span>
+  <span class="pill" id="progPill">Satz 1</span>
+  <span class="pill" id="money">💰 0 €</span>
+  <select id="langSel" aria-label="Sprache für Übersetzung"></select>
+  <button class="hbtn" id="villaBtn">Meine Villa</button>
+  <button class="hbtn" id="menuBtn">Menü</button>
+</header>
+
+<main id="game">
+  <div id="sentenceCard">
+    <div class="label">Ziehe jedes Wort in das richtige Feld. Tippe ein Wort an, um es zu übersetzen und anzuhören.</div>
+    <div id="sentence"></div>
+  </div>
+  <div id="transBar"><span class="hint">🌍 Tippe ein Wort an – dann siehst du hier die Übersetzung.</span></div>
+  <div id="fields"></div>
+  <div id="feedback"></div>
+</main>
+
+<!-- Start -->
+<div class="overlay" id="startOv">
+  <div class="panel">
+    <h2>🏡 Wortarten-Villa</h2>
+    <p>Ordne die Wörter der Sätze den richtigen Wortarten zu. Für jedes richtige Wort bekommst du Geld. Nach jedem Satz kannst du deine eigene Villa bauen und einrichten!</p>
+    <div class="row"><b>Meine zweite Sprache:</b> <select id="langSel2" style="font:inherit;padding:.3rem .6rem;border-radius:10px"></select></div>
+    <div class="levels">
+      <button class="lvl" data-level="1"><b>⭐ Stufe 1</b><div class="tags" data-tags="1"></div><p style="margin:.4rem 0 0">10 € pro Wort</p></button>
+      <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
+      <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
+    </div>
+    <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
+  </div>
+</div>
+
+<!-- Satz geschafft / Villa -->
+<div class="overlay hidden" id="villaOv">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="villaTitle">Satz geschafft! 🎉</h2>
+      <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
+    </div>
+    <p id="villaSub" style="margin-top:0"></p>
+    <div id="villaWrap">
+      <div style="position:sticky;top:0;align-self:start"><svg id="villaSvg" viewBox="0 0 400 260"></svg></div>
+      <div id="shop"></div>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:1rem;position:sticky;bottom:-1.3rem;background:var(--bg);padding:.7rem 0">
+      <button class="big" id="nextBtn">Weiter zum nächsten Satz ➜</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DATEN – Lehrkräfte können hier Sätze, Erklärungen und Preise anpassen
+   ===================================================================== */
+const TYPES = {
+  N:    { name:'Nomen',       alt:'Namenwort',      color:'#2b6cb0',
+          info:'Menschen, Tiere, Pflanzen und Dinge. Man schreibt Nomen groß. Davor passt der, die oder das.' },
+  V:    { name:'Verb',        alt:'Tuwort',         color:'#c53030',
+          info:'Sagt, was jemand tut oder was passiert: laufen, essen, ist …' },
+  A:    { name:'Adjektiv',    alt:'Wiewort',        color:'#2f855a',
+          info:'Sagt, wie etwas ist: groß, rot, müde … Frage: Wie ist es?' },
+  ART:  { name:'Artikel',     alt:'Begleiter',      color:'#805ad5',
+          info:'Steht vor dem Nomen und begleitet es: der, die, das, ein, eine, dem …' },
+  PRO:  { name:'Pronomen',    alt:'Fürwort',        color:'#dd6b20',
+          info:'Steht für ein Nomen: ich, du, er, sie, es, wir, ihr, uns …' },
+  PRAE: { name:'Präposition', alt:'Verhältniswort', color:'#2c7a7b',
+          info:'Zeigt, wo etwas ist oder wann: auf, unter, mit, vor, nach, in …' },
+  KONJ: { name:'Konjunktion', alt:'Bindewort',      color:'#b83280',
+          info:'Verbindet Wörter oder Satzteile: und, aber, weil, oder …' }
+};
+const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'] };
+const PAY = { 1:10, 2:15, 3:20 };
+const HIDE_AFTER = 3;   // nach 3 richtigen Wörtern in Folge verschwindet die Erklärung
+
+const LANGS = {
+  en:{ label:'🇬🇧 English',    voice:'en-GB' },
+  ru:{ label:'🇷🇺 Русский',    voice:'ru-RU' },
+  ar:{ label:'🇸🇦 العربية',     voice:'ar-SA', rtl:true }
+};
+
+// Jedes Wort: [Wort, Wortart, Englisch, Arabisch, Russisch]  (Artikel werden automatisch übersetzt)
+const SENTENCES = [
+  [['Der','ART'],['Bäcker','N','baker','خبّاز','пекарь'],['backt','V','bakes','يخبز','печёт'],
+   ['frisches','A','fresh','طازج','свежий'],['Brot','N','bread','خبز','хлеб'],'.'],
+  [['Die','ART'],['Ärztin','N','doctor','طبيبة','врач'],['hilft','V','helps','تساعد','помогает'],
+   ['dem','ART'],['kranken','A','sick','مريض','больной'],['Kind','N','child','طفل','ребёнок'],'.'],
+  [['Wir','PRO','we','نحن','мы'],['spielen','V','play','نلعب','играем'],['mit','PRAE','with','مع','с'],
+   ['dem','ART'],['roten','A','red','أحمر','красный'],['Ball','N','ball','كرة','мяч'],'.'],
+  [['Die','ART'],['Lehrerin','N','teacher','معلّمة','учительница'],['schreibt','V','writes','تكتب','пишет'],
+   ['an','PRAE','on','على','на'],['die','ART'],['Tafel','N','board','سبّورة','доска'],'.'],
+  [['Er','PRO','he','هو','он'],['repariert','V','repairs','يُصلح','ремонтирует'],['das','ART'],
+   ['alte','A','old','قديم','старый'],['Auto','N','car','سيارة','машина'],'.'],
+  [['Sie','PRO','she','هي','она'],['kocht','V','cooks','تطبخ','варит'],['eine','ART'],
+   ['leckere','A','tasty','لذيذ','вкусный'],['Suppe','N','soup','حساء','суп'],'.'],
+  [['Der','ART'],['Hund','N','dog','كلب','собака'],['schläft','V','sleeps','ينام','спит'],
+   ['unter','PRAE','under','تحت','под'],['dem','ART'],['Tisch','N','table','طاولة','стол'],'.'],
+  [['Du','PRO','you','أنتَ','ты'],['malst','V','paint','ترسم','рисуешь'],['ein','ART'],
+   ['schönes','A','beautiful','جميل','красивый'],['Bild','N','picture','صورة','картина'],'.'],
+  [['Der','ART'],['Gärtner','N','gardener','بستاني','садовник'],['pflanzt','V','plants','يزرع','сажает'],
+   ['bunte','A','colourful','ملوّن','разноцветный'],['Blumen','N','flowers','أزهار','цветы'],
+   ['und','KONJ','and','و','и'],['Bäume','N','trees','أشجار','деревья'],'.'],
+  [['Wir','PRO','we','نحن','мы'],['lernen','V','study','ندرس','учимся'],',',
+   ['weil','KONJ','because','لأنّ','потому что'],['die','ART'],['Prüfung','N','exam','امتحان','экзамен'],
+   ['schwer','A','difficult','صعب','трудный'],['ist','V','is','يكون','(быть)'],'.'],
+  [['Ihr','PRO','you (all)','أنتم','вы'],['wartet','V','wait','تنتظرون','ждёте'],
+   ['vor','PRAE','in front of','أمام','перед'],['der','ART'],['kleinen','A','small','صغير','маленький'],
+   ['Schule','N','school','مدرسة','школа'],'.'],
+  [['Die','ART'],['Mechanikerin','N','mechanic','ميكانيكية','механик'],['arbeitet','V','works','تعمل','работает'],
+   ['in','PRAE','in','في','в'],['einer','ART'],['großen','A','big','كبير','большой'],
+   ['Werkstatt','N','workshop','ورشة','мастерская'],'.'],
+  [['Die','ART'],['Kinder','N','children','أطفال','дети'],['sind','V','are','يكونون','(быть)'],
+   ['müde','A','tired','متعب','усталый'],',',['aber','KONJ','but','لكن','но'],
+   ['glücklich','A','happy','سعيد','счастливый'],'.'],
+  [['Der','ART'],['Koch','N','cook','طبّاخ','повар'],['schneidet','V','cuts','يقطّع','режет'],['die','ART'],
+   ['Tomaten','N','tomatoes','طماطم','помидоры'],['mit','PRAE','with','بـ / مع','с'],['einem','ART'],
+   ['Messer','N','knife','سكّين','нож'],'.'],
+  [['Ich','PRO','I','أنا','я'],['trinke','V','drink','أشرب','пью'],['kaltes','A','cold','بارد','холодный'],
+   ['Wasser','N','water','ماء','вода'],['nach','PRAE','after','بعد','после'],['dem','ART'],
+   ['Sport','N','sport','رياضة','спорт'],'.'],
+  [['Die','ART'],['Katze','N','cat','قطة','кошка'],['springt','V','jumps','تقفز','прыгает'],
+   ['auf','PRAE','onto','على','на'],['das','ART'],['Sofa','N','sofa','أريكة','диван'],'.'],
+  [['Er','PRO','he','هو','он'],['liest','V','reads','يقرأ','читает'],['ein','ART'],
+   ['spannendes','A','exciting','مشوّق','интересный'],['Buch','N','book','كتاب','книга'],'.'],
+  [['Die','ART'],['Verkäuferin','N','shop assistant','بائعة','продавщица'],['gibt','V','gives','تعطي','даёт'],
+   ['uns','PRO','us','لنا','нам'],['frisches','A','fresh','طازج','свежий'],['Obst','N','fruit','فاكهة','фрукты'],'.']
+];
+const DEF_ART = ['der','die','das','dem','den','des'];
+function articleTrans(word, lang){
+  const def = DEF_ART.includes(word.toLowerCase());
+  return {
+    en: def ? 'the' : 'a / an',
+    ru: '(в русском языке нет артиклей)',
+    ar: def ? 'الـ' : '(لا يوجد في العربية)'
+  }[lang];
+}
+
+// Villa-Shop
+const SHOP = [
+  { cat:'🏗️ Bauen' },
+  { id:'floor2',  ic:'🏢', name:'Zweites Stockwerk', price:150 },
+  { id:'balcony', ic:'🌇', name:'Balkon',            price:80,  needs:'floor2' },
+  { id:'tower',   ic:'🏰', name:'Turm',              price:220 },
+  { id:'windows', ic:'🪟', name:'Große Fenster',     price:60 },
+  { id:'solar',   ic:'☀️', name:'Solaranlage',       price:120 },
+  { id:'garage',  ic:'🅿️', name:'Garage',            price:140 },
+  { cat:'🌳 Garten' },
+  { id:'flowers', ic:'🌷', name:'Blumenbeet',        price:30 },
+  { id:'fence',   ic:'🪵', name:'Gartenzaun',        price:50 },
+  { id:'tree',    ic:'🌳', name:'Großer Baum',       price:40 },
+  { id:'palms',   ic:'🌴', name:'Palmen',            price:70 },
+  { id:'tramp',   ic:'🤸', name:'Trampolin',         price:90 },
+  { id:'fountain',ic:'⛲', name:'Springbrunnen',     price:120 },
+  { id:'pool',    ic:'🏊', name:'Swimmingpool',      price:200 },
+  { cat:'⭐ Extras' },
+  { id:'cat',     ic:'🐈', name:'Katze',             price:60 },
+  { id:'dog',     ic:'🐕', name:'Hund',              price:80 },
+  { id:'car',     ic:'🚗', name:'Auto',              price:150 },
+  { id:'sports',  ic:'🏎️', name:'Sportwagen',        price:320 },
+  { id:'heli',    ic:'🚁', name:'Hubschrauber',      price:500 }
+];
+const WALLS = ['#f5e6c8','#ffffff','#ffd6d6','#cfe8ff','#d8f3d0','#e8d8ff','#ffe08a'];
+const ROOFS = ['#b5473a','#4a5568','#2b6cb0','#2f855a','#6b3fa0','#1a202c'];
+const COLOR_PRICE = 20;
+
+/* ================= Zustand ================= */
+const SAVE_KEY = 'wortarten_villa_v1';
+let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:'en' };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); if (!LANGS[save.lang]) save.lang = 'en'; } catch(e){}
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+
+let level = 1, order = [], sIdx = 0, sentence = null, selected = null;
+let streak = {}, totalRight = {}, earnedThisSentence = 0, perfect = true;
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* ================= Sprachen ================= */
+function fillLangSel(sel){
+  sel.innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+  sel.value = save.lang;
+  sel.onchange = () => { save.lang = sel.value; persist(); $('langSel').value = $('langSel2').value = save.lang; if (selected) showTrans(selected); };
+}
+fillLangSel($('langSel')); fillLangSel($('langSel2'));
+
+function speak(text, lang){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.85;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+if ('speechSynthesis' in window) try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch(e){}
+
+function translationOf(tok){
+  const L = save.lang;
+  if (tok.type === 'ART') return articleTrans(tok.word, L);
+  return tok.tr[L] || '–';
+}
+
+function showTrans(tok){
+  const L = LANGS[save.lang], tr = translationOf(tok);
+  const isNote = tr.startsWith('(');
+  $('transBar').innerHTML =
+    `<span class="tw" style="font-size:1.5rem">${tok.word}</span>` +
+    `<button class="speak" id="sDe">🔊 Deutsch</button>` +
+    `<span style="font-size:1.4rem">➜</span>` +
+    `<span class="tw" style="font-size:1.5rem" ${L.rtl ? 'dir="rtl"' : ''}>${tr}</span>` +
+    (isNote ? '' : `<button class="speak" id="sTr">🔊 ${L.label.split(' ').slice(1).join(' ')}</button>`);
+  $('sDe').onclick = () => speak(tok.word, 'de-DE');
+  if (!isNote) $('sTr').onclick = () => speak(tr.replace(/\(.*?\)/g,''), L.voice);
+}
+
+/* ================= Spielablauf ================= */
+function startLevel(l){
+  level = l; order = shuffle(SENTENCES.map((_,i)=>i)); sIdx = 0;
+  streak = {}; totalRight = {};
+  $('startOv').classList.add('hidden');
+  buildFields(); loadSentence();
+}
+
+function buildFields(){
+  const f = $('fields'); f.innerHTML = '';
+  for (const t of LEVELS[level]){
+    const T = TYPES[t];
+    const d = document.createElement('div');
+    d.className = 'field'; d.dataset.type = t;
+    d.style.borderColor = T.color; d.style.background = T.color + '0d';
+    d.innerHTML = `<h3 style="color:${T.color}">${T.name} <small>${T.alt}</small></h3>
+                   <div class="expl">${T.info}</div><div class="got"></div><div class="stars"></div>`;
+    d.addEventListener('click', () => { if (selected && !selected.done) tryPlace(selected, d); });
+    f.appendChild(d);
+  }
+}
+
+function loadSentence(){
+  if (sIdx >= order.length){ order = shuffle(order); sIdx = 0; }
+  const raw = SENTENCES[order[sIdx]];
+  sentence = raw.map(t => typeof t === 'string' ? { punct:t } :
+    { word:t[0], type:t[1], tr:{ en:t[2], ar:t[3], ru:t[4] }, tries:0, done:false });
+  earnedThisSentence = 0; perfect = true; selected = null;
+  $('lvlPill').textContent = 'Stufe ' + level;
+  $('progPill').textContent = 'Satz ' + (sIdx + 1);
+  $('feedback').textContent = '';
+  $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein Wort an – dann siehst du hier die Übersetzung.</span>';
+  document.querySelectorAll('.field .got').forEach(g => g.innerHTML = '');
+  document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
+  renderSentence(); updateMoney(); updateExplanations();
+}
+
+function renderSentence(){
+  const box = $('sentence'); box.innerHTML = '';
+  for (const tok of sentence){
+    if (tok.punct){ const s = document.createElement('span'); s.className = 'punct'; s.textContent = tok.punct; box.appendChild(s); continue; }
+    const c = document.createElement('div');
+    c.textContent = tok.word; tok.el = c;
+    const active = LEVELS[level].includes(tok.type);
+    if (!active){ c.className = 'chip other'; c.title = 'Diese Wortart kommt erst in einer höheren Stufe.';
+      c.addEventListener('click', () => { selectTok(tok); }); }
+    else { c.className = 'chip'; attachDrag(c, tok); }
+    box.appendChild(c);
+  }
+}
+
+function selectTok(tok){
+  if (selected && selected.el) selected.el.classList.remove('sel');
+  selected = tok; tok.el.classList.add('sel'); showTrans(tok);
+}
+
+/* ---------- Ziehen (Finger und Maus) ---------- */
+function attachDrag(el, tok){
+  let start = null, ghost = null, overField = null;
+  el.addEventListener('pointerdown', e => {
+    if (tok.done) { selectTok(tok); return; }
+    start = { x:e.clientX, y:e.clientY, id:e.pointerId };
+    el.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!start || e.pointerId !== start.id) return;
+    if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8){
+      ghost = el.cloneNode(true); ghost.id = 'ghost'; ghost.classList.remove('sel');
+      document.body.appendChild(ghost); el.classList.add('dragging');
+    }
+    if (ghost){
+      ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+      const f = fieldAt(e.clientX, e.clientY);
+      if (f !== overField){ overField && overField.classList.remove('over'); overField = f; f && f.classList.add('over'); }
+    }
+  });
+  const end = e => {
+    if (!start || e.pointerId !== start.id) return;
+    if (ghost){
+      ghost.remove(); ghost = null; el.classList.remove('dragging');
+      overField && overField.classList.remove('over');
+      const f = fieldAt(e.clientX, e.clientY);
+      if (f) tryPlace(tok, f);
+      overField = null;
+    } else selectTok(tok);   // kurzes Antippen = auswählen + übersetzen
+    start = null;
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', e => { if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
+}
+function fieldAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  return el ? el.closest('.field') : null;
+}
+
+/* ---------- Prüfen ---------- */
+function tryPlace(tok, field){
+  if (tok.done) return;
+  const t = field.dataset.type, T = TYPES[tok.type];
+  if (t === tok.type){
+    tok.done = true;
+    const pay = tok.tries === 0 ? PAY[level] : Math.round(PAY[level] / 2);
+    save.money += pay; earnedThisSentence += pay; persist();
+    tok.el.classList.add('done'); tok.el.classList.remove('sel'); tok.el.style.background = T.color;
+    const s = document.createElement('span'); s.textContent = tok.word; s.style.background = T.color;
+    field.querySelector('.got').appendChild(s);
+    field.classList.remove('ok'); void field.offsetWidth; field.classList.add('ok');
+    document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
+    flyCoin(field, '+' + pay + ' €');
+    streak[t] = (tok.tries === 0 ? (streak[t]||0) + 1 : 0);
+    totalRight[t] = (totalRight[t]||0) + 1;
+    $('feedback').style.color = '#2f855a';
+    $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${tok.word}“ ist ${T.name === 'Präposition' || T.name === 'Konjunktion' ? 'eine' : 'ein'} ${T.name}.`;
+    beep(660,.08); setTimeout(()=>beep(880,.1),70);
+    updateMoney(); updateExplanations();
+    if (sentence.every(k => k.punct || k.done || !LEVELS[level].includes(k.type))) setTimeout(sentenceDone, 900);
+  } else {
+    tok.tries++; perfect = false;
+    streak[t] = 0; streak[tok.type] = 0;
+    field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad');
+    $('feedback').style.color = '#c53030';
+    $('feedback').textContent = `„${tok.word}“ ist kein${TYPES[t].name === 'Präposition' || TYPES[t].name === 'Konjunktion' ? 'e' : ''} ${TYPES[t].name}. Versuch es nochmal!`;
+    beep(200,.2,'sawtooth');
+    if (tok.tries >= 2){   // Hilfe: richtiges Feld blinkt
+      document.querySelector(`.field[data-type="${tok.type}"]`).classList.add('hintme');
+      $('feedback').textContent += ' Tipp: Das blinkende Feld passt.';
+    }
+    updateExplanations();
+  }
+}
+
+function updateExplanations(){
+  document.querySelectorAll('.field').forEach(f => {
+    const t = f.dataset.type, ok = (streak[t]||0) >= HIDE_AFTER;
+    f.querySelector('.expl').classList.toggle('gone', ok);
+    f.querySelector('.stars').textContent = totalRight[t] ? '✓ ' + totalRight[t] : '';
+  });
+}
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function flyCoin(el, txt){
+  const r = el.getBoundingClientRect(), c = document.createElement('div');
+  c.className = 'coinfly'; c.textContent = txt;
+  c.style.left = (r.left + r.width/2 - 30) + 'px'; c.style.top = (r.top + 20) + 'px';
+  document.body.appendChild(c); setTimeout(() => c.remove(), 1000);
+}
+function updateMoney(){ $('money').textContent = '💰 ' + save.money + ' €'; $('money2').textContent = '💰 ' + save.money + ' €'; }
+
+let actx = null;
+function beep(f, d, type='sine', v=.08){
+  try { if (!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch(e){}
+}
+
+function sentenceDone(){
+  let bonus = 0;
+  if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
+  $('villaTitle').textContent = 'Satz geschafft! 🎉';
+  $('villaSub').innerHTML = `Du hast <b>${earnedThisSentence} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil alles beim ersten Mal richtig war! ⭐` : '.') +
+    ' Investiere dein Geld in deine Villa – oder spare für etwas Großes.';
+  $('nextBtn').textContent = 'Weiter zum nächsten Satz ➜'; $('nextBtn').dataset.mode = '';
+  openVilla();
+  beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
+}
+
+/* ================= Villa ================= */
+function openVilla(){ updateMoney(); renderVilla(); renderShop(); $('villaOv').classList.remove('hidden'); }
+
+function renderShop(){
+  const s = $('shop'); s.innerHTML = '';
+  // Farben
+  const colorRow = (title, list, key) => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = `<span class="ic">🎨</span><span class="nm">${title}<br><small>${COLOR_PRICE} € pro Farbe</small></span>`;
+    const sw = document.createElement('div'); sw.className = 'swatches';
+    for (const c of list){
+      const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
+      b.style.background = c; b.setAttribute('aria-label', 'Farbe');
+      b.onclick = () => { if (save[key] === c) return; if (save.money < COLOR_PRICE){ nope(b); return; }
+        save.money -= COLOR_PRICE; save[key] = c; persist(); updateMoney(); renderVilla(); renderShop(); beep(700,.08); };
+      sw.appendChild(b);
+    }
+    d.appendChild(sw); s.appendChild(d);
+  };
+  const h = document.createElement('div'); h.className = 'shopcat'; h.textContent = '🎨 Farben'; s.appendChild(h);
+  colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof');
+  for (const it of SHOP){
+    if (it.cat){ const c = document.createElement('div'); c.className = 'shopcat'; c.textContent = it.cat; s.appendChild(c); continue; }
+    const owned = !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
+    const d = document.createElement('div'); d.className = 'item' + (owned ? ' owned' : '');
+    d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}${locked ? '<br><small>braucht: Zweites Stockwerk</small>' : ''}</span>`;
+    const b = document.createElement('button');
+    if (owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
+    else { b.textContent = it.price + ' €'; b.disabled = locked || save.money < it.price; }
+    b.onclick = () => { save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); renderVilla(); renderShop();
+      beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
+    d.appendChild(b); s.appendChild(d);
+  }
+}
+function nope(el){ el.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:250}); }
+
+function renderVilla(){
+  const o = save.owned, wall = save.wall, roof = save.roof;
+  const top = o.floor2 ? 70 : 120, x0 = 120, x1 = 280;
+  const E = (ch, x, y, size=26) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${ch}</text>`;
+  let g = `
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <circle cx="350" cy="40" r="20" fill="#ffd54a"/>
+  <ellipse cx="80" cy="45" rx="28" ry="10" fill="#fff" opacity=".9"/><ellipse cx="100" cy="38" rx="20" ry="10" fill="#fff" opacity=".9"/>
+  <rect y="200" width="400" height="60" fill="#7cc35b"/>
+  <path d="M185 200 L215 200 L235 260 L165 260Z" fill="#d9c7a3"/>`;
+  if (o.heli) g += E('🚁', 60, 80, 34);
+  // Turm
+  if (o.tower){
+    g += `<rect x="80" y="${top-30}" width="42" height="${200-top+30}" fill="${wall}" stroke="#1f2a44" stroke-width="2"/>
+          <path d="M74 ${top-30} L128 ${top-30} L101 ${top-75}Z" fill="${roof}" stroke="#1f2a44" stroke-width="2"/>
+          <rect x="93" y="${top-10}" width="16" height="20" rx="8" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/>
+          <path d="M101 ${top-75} L101 ${top-92} L114 ${top-86} L101 ${top-80}" fill="#e53e3e" stroke="#1f2a44" stroke-width="1.5"/>`;
+  }
+  // Garage
+  if (o.garage){
+    g += `<rect x="282" y="150" width="70" height="50" fill="${wall}" stroke="#1f2a44" stroke-width="2"/>
+          <path d="M276 150 L358 150 L317 128Z" fill="${roof}" stroke="#1f2a44" stroke-width="2"/>
+          <rect x="292" y="165" width="50" height="35" fill="#cbd5e0" stroke="#1f2a44" stroke-width="2"/>
+          <path d="M292 172 H342 M292 179 H342 M292 186 H342 M292 193 H342" stroke="#a0aec0"/>`;
+  }
+  // Haus
+  g += `<rect x="${x0}" y="${top}" width="${x1-x0}" height="${200-top}" fill="${wall}" stroke="#1f2a44" stroke-width="2.5"/>
+        <path d="M${x0-12} ${top} L${x1+12} ${top} L200 ${top-55}Z" fill="${roof}" stroke="#1f2a44" stroke-width="2.5"/>`;
+  if (o.solar) g += `<path d="M${x0+18} ${top-6} L${x0+48} ${top-6} L${x0+74} ${top-34} L${x0+44} ${top-34}Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5"/>
+                     <path d="M${x0+32} ${top-6} L${x0+58} ${top-34} M${x0+31} ${top-20} L${x0+61} ${top-20}" stroke="#93c5fd" stroke-width="1"/>`;
+  if (o.floor2) g += `<line x1="${x0}" y1="120" x2="${x1}" y2="120" stroke="#1f2a44" stroke-width="2"/>`;
+  // Fenster
+  const win = (x, y) => o.windows
+    ? `<rect x="${x-17}" y="${y-14}" width="34" height="30" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/><path d="M${x} ${y-14} V${y+16} M${x-17} ${y+1} H${x+17}" stroke="#1f2a44" stroke-width="1.5"/>`
+    : `<rect x="${x-11}" y="${y-10}" width="22" height="20" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/><path d="M${x} ${y-10} V${y+10}" stroke="#1f2a44" stroke-width="1.5"/>`;
+  g += win(150, 155) + win(250, 155);
+  if (o.floor2) g += win(150, 95) + win(200, 95) + win(250, 95);
+  if (o.balcony) g += `<rect x="175" y="117" width="50" height="5" fill="#8b5a2b"/><path d="M178 122 V136 M186 122 V136 M194 122 V136 M202 122 V136 M210 122 V136 M218 122 V136 M175 136 H225" stroke="#1f2a44" stroke-width="2"/>`;
+  // Tür
+  g += `<rect x="187" y="160" width="26" height="40" rx="3" fill="#8b5a2b" stroke="#1f2a44" stroke-width="2"/><circle cx="208" cy="181" r="2" fill="#ffd54a"/>`;
+  // Garten
+  if (o.fence){ let f = ''; for (let x = 5; x < 400; x += 14) if (x < 165 || x > 235) f += `<rect x="${x}" y="196" width="8" height="22" fill="#fff" stroke="#8b7d6b"/>`; g += f + `<rect x="0" y="203" width="165" height="4" fill="#fff"/><rect x="235" y="203" width="165" height="4" fill="#fff"/>`; }
+  if (o.tree) g += E('🌳', 40, 200, 60);
+  if (o.palms) g += E('🌴', 370, 205, 52) + (o.garage ? '' : E('🌴', 330, 200, 44));
+  if (o.pool) g += `<rect x="272" y="215" width="110" height="34" rx="10" fill="#4fc3f7" stroke="#fff" stroke-width="4"/><path d="M285 230 q8 -5 16 0 t16 0 t16 0 t16 0 t16 0" stroke="#e1f5fe" fill="none" stroke-width="2"/>`;
+  if (o.fountain) g += E('⛲', 100, 245, 34);
+  if (o.tramp) g += `<ellipse cx="45" cy="238" rx="28" ry="8" fill="#2d3748" stroke="#1f2a44"/><path d="M22 238 V252 M68 238 V252" stroke="#1f2a44" stroke-width="3"/>` + E('🤸', 45, 228, 22);
+  if (o.flowers) g += E('🌷🌼🌷', 140, 214, 16) + E('🌷🌼🌷', 262, 214, 16);
+  if (o.car) g += E('🚗', o.garage ? 317 : 320, 205, 34);
+  if (o.sports) g += E('🏎️', 150, 252, 34);
+  if (o.dog) g += E('🐕', 240, 240, 24);
+  if (o.cat) g += E('🐈', o.floor2 ? 250 : 165, o.floor2 ? 120 : 200, 18);
+  $('villaSvg').innerHTML = g;
+}
+
+/* ================= Knöpfe ================= */
+document.querySelectorAll('[data-tags]').forEach(el => {
+  el.innerHTML = LEVELS[el.dataset.tags].map(t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`).join('');
+});
+document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
+$('nextBtn').onclick = () => {
+  $('villaOv').classList.add('hidden');
+  if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
+  sIdx++; loadSentence();
+};
+$('villaBtn').onclick = () => {
+  $('villaTitle').textContent = 'Meine Villa 🏡';
+  $('villaSub').textContent = 'Hier kannst du dein Geld ausgeben.';
+  $('nextBtn').textContent = 'Zurück zum Satz ➜'; $('nextBtn').dataset.mode = 'view';
+  openVilla();
+};
+$('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
+$('resetBtn').onclick = () => {
+  if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
+  save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:save.lang }; persist(); updateMoney();
+};
+updateMoney();
+</script>
+</body>
+</html>
