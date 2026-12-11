@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Wortarten-Villa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   :root{--ink:#1f2a44;--bg:#f6f1e7;--card:#fff;--gold:#f5b301}
   *{box-sizing:border-box}
@@ -15,16 +16,15 @@
   button{font:inherit;color:inherit;cursor:pointer}
   .hidden{display:none!important}
 
-  /* Kopfleiste */
-  header{display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap}
+  header{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap}
   header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap}
   .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:.3rem .8rem;font-weight:700;white-space:nowrap}
   #money{background:var(--gold);color:var(--ink);font-size:1.05rem}
   header select,header .hbtn{background:#fff;color:var(--ink);border:0;border-radius:99px;padding:.35rem .8rem;font:inherit;font-weight:600}
+  header .hbtn.off{background:#cbd5e0}
 
   main{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:1rem;max-width:1200px;width:100%;margin:0 auto}
 
-  /* Satz */
   #sentenceCard{background:var(--card);border-radius:18px;padding:1rem 1.2rem;box-shadow:0 3px 0 rgba(0,0,0,.08)}
   .label{font-size:.85rem;opacity:.65;margin-bottom:.4rem;font-weight:600}
   #sentence{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;min-height:3.5rem}
@@ -38,19 +38,18 @@
   #ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) scale(1.08) rotate(-3deg);
     box-shadow:0 10px 20px rgba(0,0,0,.25)}
 
-  /* Übersetzung */
   #transBar{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;background:#fff7dd;border:2px solid #f0d98a;
     border-radius:14px;padding:.55rem .9rem;min-height:3.2rem;font-size:1.25rem}
   #transBar .hint{opacity:.6;font-size:1rem}
   .speak{border:0;background:var(--ink);color:#fff;border-radius:99px;padding:.3rem .75rem;font-size:1rem;font-weight:700}
   .tw{font-weight:800}
+  .pair{display:inline-flex;gap:.35rem;align-items:baseline;background:#fff;border-radius:10px;padding:.15rem .5rem;font-size:1.1rem}
 
-  /* Felder */
   #fields{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
   .field{border-radius:18px;padding:.7rem .8rem;min-height:9.5rem;border:4px dashed;background:#fff;display:flex;flex-direction:column;
     transition:transform .15s, background .2s;position:relative}
-  .field h3{margin:0;font-size:1.3rem;display:flex;justify-content:space-between;align-items:baseline;gap:.3rem}
-  .field h3 small{font-size:.8rem;opacity:.7;font-weight:600}
+  .field h3{margin:0;font-size:1.25rem;display:flex;justify-content:space-between;align-items:baseline;gap:.3rem;flex-wrap:wrap}
+  .field h3 small{font-size:.8rem;opacity:.75;font-weight:700}
   .field .expl{font-size:.92rem;line-height:1.3;margin:.35rem 0;overflow:hidden;max-height:7rem;transition:max-height .5s, opacity .5s, margin .5s}
   .field .expl.gone{max-height:0;opacity:0;margin:0}
   .field .stars{position:absolute;right:.6rem;bottom:.4rem;font-size:.8rem;opacity:.75}
@@ -68,28 +67,34 @@
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#b07d00;pointer-events:none;animation:fly 1s forwards}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
 
-  /* Overlays */
   .overlay{position:fixed;inset:0;background:rgba(20,26,50,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:1rem}
-  .panel{background:var(--bg);border-radius:22px;padding:1.3rem 1.5rem;max-width:960px;width:100%;max-height:96vh;overflow:auto;
+  .panel{background:var(--bg);border-radius:22px;padding:1.3rem 1.5rem;max-width:1100px;width:100%;max-height:96vh;overflow:auto;
     box-shadow:0 20px 50px rgba(0,0,0,.3)}
   .panel h2{margin:.1rem 0 .6rem}
-  .levels{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:.8rem 0}
+  .levels{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.8rem 0}
   .lvl{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:.9rem;text-align:left;box-shadow:0 5px 0 var(--ink)}
   .lvl:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
-  .lvl b{font-size:1.25rem;display:block;margin-bottom:.3rem}
+  .lvl b{font-size:1.2rem;display:block;margin-bottom:.3rem}
   .tags{display:flex;flex-wrap:wrap;gap:.25rem}
-  .tag{color:#fff;border-radius:8px;padding:.08rem .45rem;font-size:.85rem;font-weight:700}
+  .tag{color:#fff;border-radius:8px;padding:.08rem .45rem;font-size:.8rem;font-weight:700}
   .big{background:var(--gold);border:3px solid var(--ink);border-radius:16px;padding:.6rem 1.3rem;font-weight:800;font-size:1.15rem;
     box-shadow:0 4px 0 var(--ink)}
-  .big.sec{background:#fff}
   .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  label.opt{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;cursor:pointer}
+  label.opt input{width:1.2rem;height:1.2rem}
 
   /* Villa */
-  #villaWrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem}
-  @media (max-width:760px){#villaWrap{grid-template-columns:1fr}}
-  #villaSvg{width:100%;border-radius:16px;background:#bfe3ff;display:block}
-  #shop{display:flex;flex-direction:column;gap:.5rem}
-  .shopcat{font-weight:800;margin-top:.4rem}
+  #villaWrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem;align-items:start}
+  @media (max-width:820px){#villaWrap{grid-template-columns:1fr}}
+  #view3d{position:sticky;top:0;border-radius:16px;overflow:hidden;background:#9fd4ff;aspect-ratio:4/3;touch-action:none}
+  #villaCanvas{width:100%;height:100%;display:block;cursor:grab}
+  #view3d .tip{position:absolute;left:.6rem;bottom:.5rem;background:rgba(255,255,255,.8);border-radius:99px;padding:.15rem .6rem;font-size:.8rem;font-weight:600}
+  #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
+  .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
+  .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
+  .tab.on{background:var(--ink);color:#fff}
+  .tab small{opacity:.7;font-weight:600}
+  #shopList{display:flex;flex-direction:column;gap:.5rem}
   .item{display:flex;align-items:center;gap:.6rem;background:#fff;border-radius:12px;padding:.45rem .6rem;border:2px solid #e5dfd2}
   .item .ic{font-size:1.5rem;width:2rem;text-align:center}
   .item .nm{flex:1;font-weight:600}
@@ -107,6 +112,7 @@
   <span class="pill" id="lvlPill">Stufe 1</span>
   <span class="pill" id="progPill">Satz 1</span>
   <span class="pill" id="money">💰 0 €</span>
+  <button class="hbtn" id="transBtn">🌍 Übersetzung: an</button>
   <select id="langSel" aria-label="Sprache für Übersetzung"></select>
   <button class="hbtn" id="villaBtn">Meine Villa</button>
   <button class="hbtn" id="menuBtn">Menü</button>
@@ -114,30 +120,32 @@
 
 <main id="game">
   <div id="sentenceCard">
-    <div class="label">Ziehe jedes Wort in das richtige Feld. Tippe ein Wort an, um es zu übersetzen und anzuhören.</div>
+    <div class="label" id="taskLabel"></div>
     <div id="sentence"></div>
   </div>
-  <div id="transBar"><span class="hint">🌍 Tippe ein Wort an – dann siehst du hier die Übersetzung.</span></div>
+  <div id="transBar"></div>
   <div id="fields"></div>
   <div id="feedback"></div>
 </main>
 
-<!-- Start -->
 <div class="overlay" id="startOv">
   <div class="panel">
     <h2>🏡 Wortarten-Villa</h2>
-    <p>Ordne die Wörter der Sätze den richtigen Wortarten zu. Für jedes richtige Wort bekommst du Geld. Nach jedem Satz kannst du deine eigene Villa bauen und einrichten!</p>
-    <div class="row"><b>Meine zweite Sprache:</b> <select id="langSel2" style="font:inherit;padding:.3rem .6rem;border-radius:10px"></select></div>
+    <p>Ordne die Wörter der Sätze richtig zu. Für jede richtige Zuordnung bekommst du Geld. Nach jedem Satz kannst du deine eigene Villa bauen und einrichten!</p>
+    <div class="row">
+      <label class="opt"><input type="checkbox" id="transChk"> Übersetzung anzeigen</label>
+      <select id="langSel2" style="font:inherit;padding:.3rem .6rem;border-radius:10px"></select>
+    </div>
     <div class="levels">
       <button class="lvl" data-level="1"><b>⭐ Stufe 1</b><div class="tags" data-tags="1"></div><p style="margin:.4rem 0 0">10 € pro Wort</p></button>
       <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
+      <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
     </div>
     <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
   </div>
 </div>
 
-<!-- Satz geschafft / Villa -->
 <div class="overlay hidden" id="villaOv">
   <div class="panel">
     <div class="row" style="justify-content:space-between">
@@ -146,8 +154,15 @@
     </div>
     <p id="villaSub" style="margin-top:0"></p>
     <div id="villaWrap">
-      <div style="position:sticky;top:0;align-self:start"><svg id="villaSvg" viewBox="0 0 400 260"></svg></div>
-      <div id="shop"></div>
+      <div id="view3d">
+        <canvas id="villaCanvas"></canvas>
+        <div class="tip">👆 Ziehen zum Drehen</div>
+        <div id="no3d" class="hidden">Für die 3D-Villa braucht das Gerät beim ersten Öffnen Internet.</div>
+      </div>
+      <div>
+        <div class="tabs" id="tabs"></div>
+        <div id="shopList"></div>
+      </div>
     </div>
     <div class="row" style="justify-content:flex-end;margin-top:1rem;position:sticky;bottom:-1.3rem;background:var(--bg);padding:.7rem 0">
       <button class="big" id="nextBtn">Weiter zum nächsten Satz ➜</button>
@@ -160,32 +175,43 @@
    DATEN – Lehrkräfte können hier Sätze, Erklärungen und Preise anpassen
    ===================================================================== */
 const TYPES = {
-  N:    { name:'Nomen',       alt:'Namenwort',      color:'#2b6cb0',
+  // Wortarten
+  N:    { name:'Nomen',       alt:'Namenwort',      color:'#2b6cb0', is:'ein Nomen',       isnt:'kein Nomen',
           info:'Menschen, Tiere, Pflanzen und Dinge. Man schreibt Nomen groß. Davor passt der, die oder das.' },
-  V:    { name:'Verb',        alt:'Tuwort',         color:'#c53030',
+  V:    { name:'Verb',        alt:'Tuwort',         color:'#c53030', is:'ein Verb',        isnt:'kein Verb',
           info:'Sagt, was jemand tut oder was passiert: laufen, essen, ist …' },
-  A:    { name:'Adjektiv',    alt:'Wiewort',        color:'#2f855a',
+  A:    { name:'Adjektiv',    alt:'Wiewort',        color:'#2f855a', is:'ein Adjektiv',    isnt:'kein Adjektiv',
           info:'Sagt, wie etwas ist: groß, rot, müde … Frage: Wie ist es?' },
-  ART:  { name:'Artikel',     alt:'Begleiter',      color:'#805ad5',
+  ART:  { name:'Artikel',     alt:'Begleiter',      color:'#805ad5', is:'ein Artikel',     isnt:'kein Artikel',
           info:'Steht vor dem Nomen und begleitet es: der, die, das, ein, eine, dem …' },
-  PRO:  { name:'Pronomen',    alt:'Fürwort',        color:'#dd6b20',
+  PRO:  { name:'Pronomen',    alt:'Fürwort',        color:'#dd6b20', is:'ein Pronomen',    isnt:'kein Pronomen',
           info:'Steht für ein Nomen: ich, du, er, sie, es, wir, ihr, uns …' },
-  PRAE: { name:'Präposition', alt:'Verhältniswort', color:'#2c7a7b',
+  PRAE: { name:'Präposition', alt:'Verhältniswort', color:'#2c7a7b', is:'eine Präposition',isnt:'keine Präposition',
           info:'Zeigt, wo etwas ist oder wann: auf, unter, mit, vor, nach, in …' },
-  KONJ: { name:'Konjunktion', alt:'Bindewort',      color:'#b83280',
-          info:'Verbindet Wörter oder Satzteile: und, aber, weil, oder …' }
+  KONJ: { name:'Konjunktion', alt:'Bindewort',      color:'#b83280', is:'eine Konjunktion',isnt:'keine Konjunktion',
+          info:'Verbindet Wörter oder Satzteile: und, aber, weil, oder …' },
+  // Satzglieder (Stufe 4)
+  S:    { name:'Subjekt',     alt:'Wer oder was?',  color:'#2b6cb0', is:'das Subjekt',     isnt:'nicht das Subjekt',
+          info:'Wer oder was tut etwas? Beispiel: (Wer?) Der Hund schläft.' },
+  P:    { name:'Prädikat',    alt:'Was tut …?',     color:'#c53030', is:'das Prädikat',    isnt:'nicht das Prädikat',
+          info:'Das Verb im Satz. Es sagt, was jemand tut oder was passiert.' },
+  AO:   { name:'Akkusativobjekt', alt:'Wen oder was?', color:'#2f855a', is:'das Akkusativobjekt', isnt:'nicht das Akkusativobjekt',
+          info:'Frage: Wen oder was …? Beispiel: Er liest (was?) ein Buch.' },
+  DO:   { name:'Dativobjekt', alt:'Wem?',           color:'#805ad5', is:'das Dativobjekt', isnt:'nicht das Dativobjekt',
+          info:'Frage: Wem …? Beispiel: Sie hilft (wem?) dem Kind.' },
+  ADV:  { name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#dd6b20', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
+          info:'Adverbiale Bestimmung: sagt, wo, wann, wie oder womit etwas passiert.' }
 };
-const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'] };
-const PAY = { 1:10, 2:15, 3:20 };
-const HIDE_AFTER = 3;   // nach 3 richtigen Wörtern in Folge verschwindet die Erklärung
+const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'] };
+const PAY = { 1:10, 2:15, 3:20, 4:25 };
+const HIDE_AFTER = 3;   // nach 3 richtigen Zuordnungen in Folge verschwindet die Erklärung
 
 const LANGS = {
-  en:{ label:'🇬🇧 English',    voice:'en-GB' },
-  ru:{ label:'🇷🇺 Русский',    voice:'ru-RU' },
-  ar:{ label:'🇸🇦 العربية',     voice:'ar-SA', rtl:true }
+  en:{ label:'🇬🇧 English', voice:'en-GB' },
+  ru:{ label:'🇷🇺 Русский', voice:'ru-RU' },
+  ar:{ label:'🇸🇦 العربية',  voice:'ar-SA', rtl:true }
 };
 
-// Jedes Wort: [Wort, Wortart, Englisch, Arabisch, Russisch]  (Artikel werden automatisch übersetzt)
 const SENTENCES = [
   [['Der','ART'],['Bäcker','N','baker','خبّاز','пекарь'],['backt','V','bakes','يخبز','печёт'],
    ['frisches','A','fresh','طازج','свежий'],['Brot','N','bread','خبز','хлеб'],'.'],
@@ -231,63 +257,98 @@ const SENTENCES = [
   [['Die','ART'],['Verkäuferin','N','shop assistant','بائعة','продавщица'],['gibt','V','gives','تعطي','даёт'],
    ['uns','PRO','us','لنا','нам'],['frisches','A','fresh','طازج','свежий'],['Obst','N','fruit','فاكهة','фрукты'],'.']
 ];
+
+// Stufe 4: Satzglieder je Satz (Nummer des Satzes oben, ab 0) – [Satzglied, Anzahl Wörter]
+const SATZGLIEDER = {
+  0:[['S',2],['P',1],['AO',2]],
+  1:[['S',2],['P',1],['DO',3]],
+  3:[['S',2],['P',1],['ADV',3]],
+  4:[['S',1],['P',1],['AO',3]],
+  5:[['S',1],['P',1],['AO',3]],
+  6:[['S',2],['P',1],['ADV',3]],
+  7:[['S',1],['P',1],['AO',3]],
+  8:[['S',2],['P',1],['AO',4]],
+  10:[['S',1],['P',1],['ADV',4]],
+  11:[['S',2],['P',1],['ADV',4]],
+  13:[['S',2],['P',1],['AO',2],['ADV',3]],
+  14:[['S',1],['P',1],['AO',2],['ADV',3]],
+  15:[['S',2],['P',1],['ADV',3]],
+  16:[['S',1],['P',1],['AO',3]],
+  17:[['S',2],['P',1],['DO',1],['AO',2]]
+};
+
 const DEF_ART = ['der','die','das','dem','den','des'];
 function articleTrans(word, lang){
   const def = DEF_ART.includes(word.toLowerCase());
-  return {
-    en: def ? 'the' : 'a / an',
-    ru: '(в русском языке нет артиклей)',
-    ar: def ? 'الـ' : '(لا يوجد في العربية)'
-  }[lang];
+  return { en: def ? 'the' : 'a / an', ru:'(в русском языке нет артиклей)', ar: def ? 'الـ' : '(لا يوجد في العربية)' }[lang];
 }
 
 // Villa-Shop
-const SHOP = [
-  { cat:'🏗️ Bauen' },
-  { id:'floor2',  ic:'🏢', name:'Zweites Stockwerk', price:150 },
-  { id:'balcony', ic:'🌇', name:'Balkon',            price:80,  needs:'floor2' },
-  { id:'tower',   ic:'🏰', name:'Turm',              price:220 },
-  { id:'windows', ic:'🪟', name:'Große Fenster',     price:60 },
-  { id:'solar',   ic:'☀️', name:'Solaranlage',       price:120 },
-  { id:'garage',  ic:'🅿️', name:'Garage',            price:140 },
-  { cat:'🌳 Garten' },
-  { id:'flowers', ic:'🌷', name:'Blumenbeet',        price:30 },
-  { id:'fence',   ic:'🪵', name:'Gartenzaun',        price:50 },
-  { id:'tree',    ic:'🌳', name:'Großer Baum',       price:40 },
-  { id:'palms',   ic:'🌴', name:'Palmen',            price:70 },
-  { id:'tramp',   ic:'🤸', name:'Trampolin',         price:90 },
-  { id:'fountain',ic:'⛲', name:'Springbrunnen',     price:120 },
-  { id:'pool',    ic:'🏊', name:'Swimmingpool',      price:200 },
-  { cat:'⭐ Extras' },
-  { id:'cat',     ic:'🐈', name:'Katze',             price:60 },
-  { id:'dog',     ic:'🐕', name:'Hund',              price:80 },
-  { id:'car',     ic:'🚗', name:'Auto',              price:150 },
-  { id:'sports',  ic:'🏎️', name:'Sportwagen',        price:320 },
-  { id:'heli',    ic:'🚁', name:'Hubschrauber',      price:500 }
+const CATS = [
+  { id:'colors', label:'🎨 Farben' },
+  { id:'build',  label:'🏗️ Bauen' },
+  { id:'garden', label:'🌳 Garten' },
+  { id:'extras', label:'🐾 Tiere & Fahrzeuge' }
 ];
-const WALLS = ['#f5e6c8','#ffffff','#ffd6d6','#cfe8ff','#d8f3d0','#e8d8ff','#ffe08a'];
-const ROOFS = ['#b5473a','#4a5568','#2b6cb0','#2f855a','#6b3fa0','#1a202c'];
+const SHOP = [
+  { cat:'build',  id:'floor2',   ic:'🏢', name:'Zweites Stockwerk', price:150 },
+  { cat:'build',  id:'balcony',  ic:'🌇', name:'Balkon',            price:80,  needs:'floor2' },
+  { cat:'build',  id:'windows',  ic:'🪟', name:'Große Fenster',     price:60 },
+  { cat:'build',  id:'tower',    ic:'🏰', name:'Turm',              price:220 },
+  { cat:'build',  id:'solar',    ic:'☀️', name:'Solaranlage',       price:120 },
+  { cat:'build',  id:'garage',   ic:'🅿️', name:'Garage',            price:140 },
+  { cat:'garden', id:'flowers',  ic:'🌷', name:'Blumenbeete',       price:30 },
+  { cat:'garden', id:'fence',    ic:'🪵', name:'Gartenzaun',        price:50 },
+  { cat:'garden', id:'lamps',    ic:'🏮', name:'Laternen',          price:45 },
+  { cat:'garden', id:'tree',     ic:'🌳', name:'Großer Baum',       price:40 },
+  { cat:'garden', id:'palms',    ic:'🌴', name:'Palmen',            price:70 },
+  { cat:'garden', id:'tramp',    ic:'🤸', name:'Trampolin',         price:90 },
+  { cat:'garden', id:'fountain', ic:'⛲', name:'Springbrunnen',     price:120 },
+  { cat:'garden', id:'pool',     ic:'🏊', name:'Swimmingpool',      price:200 },
+  { cat:'extras', id:'cat',      ic:'🐈', name:'Katze',             price:60 },
+  { cat:'extras', id:'dog',      ic:'🐕', name:'Hund',              price:80 },
+  { cat:'extras', id:'car',      ic:'🚗', name:'Auto',              price:150 },
+  { cat:'extras', id:'sports',   ic:'🏎️', name:'Sportwagen',        price:320 },
+  { cat:'extras', id:'heli',     ic:'🚁', name:'Hubschrauber',      price:500 }
+];
+const WALLS = ['#f3e3c3','#ffffff','#f4c7c3','#c9e2f7','#d3ecc8','#ddd0f2','#ffe08a','#b9b2a6'];
+const ROOFS = ['#a8432f','#4a5568','#2b5a99','#2f7a52','#5e3a91','#2d2d2d'];
 const COLOR_PRICE = 20;
 
 /* ================= Zustand ================= */
 const SAVE_KEY = 'wortarten_villa_v1';
-let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:'en' };
+let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:'en', showTrans:true };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); if (!LANGS[save.lang]) save.lang = 'en'; } catch(e){}
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
 
-let level = 1, order = [], sIdx = 0, sentence = null, selected = null;
+let level = 1, order = [], sIdx = 0, items = [], selected = null, shopTab = 'build';
 let streak = {}, totalRight = {}, earnedThisSentence = 0, perfect = true;
 
 const $ = id => document.getElementById(id);
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random()*a.length)];
 
-/* ================= Sprachen ================= */
+/* ================= Übersetzung ================= */
 function fillLangSel(sel){
   sel.innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
   sel.value = save.lang;
   sel.onchange = () => { save.lang = sel.value; persist(); $('langSel').value = $('langSel2').value = save.lang; if (selected) showTrans(selected); };
 }
 fillLangSel($('langSel')); fillLangSel($('langSel2'));
+
+function applyTransSetting(){
+  const on = save.showTrans;
+  $('transBtn').textContent = '🌍 Übersetzung: ' + (on ? 'an' : 'aus');
+  $('transBtn').classList.toggle('off', !on);
+  $('transChk').checked = on;
+  $('langSel').classList.toggle('hidden', !on);
+  $('langSel2').classList.toggle('hidden', !on);
+  $('transBar').classList.toggle('hidden', !on);
+  $('taskLabel').textContent = (level === 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
+    (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
+}
+$('transBtn').onclick = () => { save.showTrans = !save.showTrans; persist(); applyTransSetting(); };
+$('transChk').onchange = e => { save.showTrans = e.target.checked; persist(); applyTransSetting(); };
 
 function speak(text, lang){
   try {
@@ -300,31 +361,34 @@ function speak(text, lang){
     speechSynthesis.speak(u);
   } catch(e){}
 }
-if ('speechSynthesis' in window) try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch(e){}
+if ('speechSynthesis' in window) try { speechSynthesis.getVoices(); } catch(e){}
 
-function translationOf(tok){
-  const L = save.lang;
-  if (tok.type === 'ART') return articleTrans(tok.word, L);
-  return tok.tr[L] || '–';
-}
+function trOf(w){ return w.type === 'ART' || w.wtype === 'ART' ? articleTrans(w.word, save.lang) : (w.tr[save.lang] || '–'); }
 
-function showTrans(tok){
-  const L = LANGS[save.lang], tr = translationOf(tok);
-  const isNote = tr.startsWith('(');
-  $('transBar').innerHTML =
-    `<span class="tw" style="font-size:1.5rem">${tok.word}</span>` +
-    `<button class="speak" id="sDe">🔊 Deutsch</button>` +
-    `<span style="font-size:1.4rem">➜</span>` +
-    `<span class="tw" style="font-size:1.5rem" ${L.rtl ? 'dir="rtl"' : ''}>${tr}</span>` +
-    (isNote ? '' : `<button class="speak" id="sTr">🔊 ${L.label.split(' ').slice(1).join(' ')}</button>`);
-  $('sDe').onclick = () => speak(tok.word, 'de-DE');
-  if (!isNote) $('sTr').onclick = () => speak(tr.replace(/\(.*?\)/g,''), L.voice);
+function showTrans(it){
+  if (!save.showTrans) return;
+  const L = LANGS[save.lang], rtl = L.rtl ? 'dir="rtl"' : '';
+  let html = `<span class="tw" style="font-size:1.5rem">${it.word}</span><button class="speak" id="sDe">🔊 Deutsch</button><span style="font-size:1.4rem">➜</span>`;
+  let speakText;
+  if (it.parts){   // Satzglied: Wort für Wort
+    html += it.parts.map(p => `<span class="pair"><b>${p.word}</b> = <span ${rtl}>${trOf(p)}</span></span>`).join(' ');
+    speakText = it.parts.map(trOf).filter(t => !t.startsWith('(')).join(' ');
+  } else {
+    const t = trOf(it);
+    html += `<span class="tw" style="font-size:1.5rem" ${rtl}>${t}</span>`;
+    speakText = t.startsWith('(') ? '' : t;
+  }
+  if (speakText) html += `<button class="speak" id="sTr">🔊 ${L.label.split(' ').slice(1).join(' ')}</button>`;
+  $('transBar').innerHTML = html;
+  $('sDe').onclick = () => speak(it.word, 'de-DE');
+  if (speakText) $('sTr').onclick = () => speak(speakText.replace(/\(.*?\)/g,''), L.voice);
 }
 
 /* ================= Spielablauf ================= */
 function startLevel(l){
-  level = l; order = shuffle(SENTENCES.map((_,i)=>i)); sIdx = 0;
-  streak = {}; totalRight = {};
+  level = l;
+  const pool = l === 4 ? Object.keys(SATZGLIEDER).map(Number) : SENTENCES.map((_,i)=>i);
+  order = shuffle(pool); sIdx = 0; streak = {}; totalRight = {};
   $('startOv').classList.add('hidden');
   buildFields(); loadSentence();
 }
@@ -338,50 +402,69 @@ function buildFields(){
     d.style.borderColor = T.color; d.style.background = T.color + '0d';
     d.innerHTML = `<h3 style="color:${T.color}">${T.name} <small>${T.alt}</small></h3>
                    <div class="expl">${T.info}</div><div class="got"></div><div class="stars"></div>`;
-    d.addEventListener('click', () => { if (selected && !selected.done) tryPlace(selected, d); });
+    d.addEventListener('click', () => { if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
     f.appendChild(d);
   }
 }
 
 function loadSentence(){
   if (sIdx >= order.length){ order = shuffle(order); sIdx = 0; }
-  const raw = SENTENCES[order[sIdx]];
-  sentence = raw.map(t => typeof t === 'string' ? { punct:t } :
-    { word:t[0], type:t[1], tr:{ en:t[2], ar:t[3], ru:t[4] }, tries:0, done:false });
+  const si = order[sIdx];
+  const toks = SENTENCES[si].map(t => typeof t === 'string' ? { punct:t } :
+    { word:t[0], wtype:t[1], tr:{ en:t[2], ar:t[3], ru:t[4] } });
+  items = [];
+  if (level === 4){
+    const words = toks.filter(t => !t.punct);
+    let wi = 0;
+    const chunks = SATZGLIEDER[si].map(([type, n]) => { const parts = words.slice(wi, wi + n); wi += n;
+      return { word: parts.map(p => p.word).join(' '), type, parts, tries:0, done:false }; });
+    // Reihenfolge mit Satzzeichen wiederherstellen
+    let ci = 0, used = 0;
+    for (const t of toks){
+      if (t.punct){ items.push(t); continue; }
+      if (used === 0) items.push(chunks[ci]);
+      used++;
+      if (used === chunks[ci].parts.length){ ci++; used = 0; }
+    }
+  } else {
+    for (const t of toks){
+      if (t.punct){ items.push(t); continue; }
+      items.push({ word:t.word, type:t.wtype, wtype:t.wtype, tr:t.tr, tries:0, done:false, other: !LEVELS[level].includes(t.wtype) });
+    }
+  }
   earnedThisSentence = 0; perfect = true; selected = null;
-  $('lvlPill').textContent = 'Stufe ' + level;
+  $('lvlPill').textContent = level === 4 ? 'Stufe 4 · Satzglieder' : 'Stufe ' + level;
   $('progPill').textContent = 'Satz ' + (sIdx + 1);
   $('feedback').textContent = '';
-  $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein Wort an – dann siehst du hier die Übersetzung.</span>';
+  $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein ' + (level === 4 ? 'Satzglied' : 'Wort') + ' an – dann siehst du hier die Übersetzung.</span>';
   document.querySelectorAll('.field .got').forEach(g => g.innerHTML = '');
   document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
-  renderSentence(); updateMoney(); updateExplanations();
+  renderSentence(); updateMoney(); updateExplanations(); applyTransSetting();
 }
 
 function renderSentence(){
   const box = $('sentence'); box.innerHTML = '';
-  for (const tok of sentence){
-    if (tok.punct){ const s = document.createElement('span'); s.className = 'punct'; s.textContent = tok.punct; box.appendChild(s); continue; }
+  for (const it of items){
+    if (it.punct){ const s = document.createElement('span'); s.className = 'punct'; s.textContent = it.punct; box.appendChild(s); continue; }
     const c = document.createElement('div');
-    c.textContent = tok.word; tok.el = c;
-    const active = LEVELS[level].includes(tok.type);
-    if (!active){ c.className = 'chip other'; c.title = 'Diese Wortart kommt erst in einer höheren Stufe.';
-      c.addEventListener('click', () => { selectTok(tok); }); }
-    else { c.className = 'chip'; attachDrag(c, tok); }
+    c.textContent = it.word; it.el = c;
+    if (it.other){ c.className = 'chip other'; c.title = 'Diese Wortart kommt erst in einer höheren Stufe.';
+      c.addEventListener('click', () => selectIt(it)); }
+    else { c.className = 'chip'; attachDrag(c, it); }
     box.appendChild(c);
   }
 }
 
-function selectTok(tok){
+function selectIt(it){
   if (selected && selected.el) selected.el.classList.remove('sel');
-  selected = tok; tok.el.classList.add('sel'); showTrans(tok);
+  selected = it; it.el.classList.add('sel'); showTrans(it);
 }
 
 /* ---------- Ziehen (Finger und Maus) ---------- */
-function attachDrag(el, tok){
+function attachDrag(el, it){
   let start = null, ghost = null, overField = null;
   el.addEventListener('pointerdown', e => {
-    if (tok.done) { selectTok(tok); return; }
+    if (it.done){ selectIt(it); return; }
     start = { x:e.clientX, y:e.clientY, id:e.pointerId };
     el.setPointerCapture(e.pointerId); e.preventDefault();
   });
@@ -397,55 +480,51 @@ function attachDrag(el, tok){
       if (f !== overField){ overField && overField.classList.remove('over'); overField = f; f && f.classList.add('over'); }
     }
   });
-  const end = e => {
+  el.addEventListener('pointerup', e => {
     if (!start || e.pointerId !== start.id) return;
     if (ghost){
       ghost.remove(); ghost = null; el.classList.remove('dragging');
       overField && overField.classList.remove('over');
       const f = fieldAt(e.clientX, e.clientY);
-      if (f) tryPlace(tok, f);
+      if (f) tryPlace(it, f);
       overField = null;
-    } else selectTok(tok);   // kurzes Antippen = auswählen + übersetzen
+    } else selectIt(it);
     start = null;
-  };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', e => { if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
+  });
+  el.addEventListener('pointercancel', () => { if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
 }
-function fieldAt(x, y){
-  const el = document.elementFromPoint(x, y);
-  return el ? el.closest('.field') : null;
-}
+function fieldAt(x, y){ const el = document.elementFromPoint(x, y); return el ? el.closest('.field') : null; }
 
 /* ---------- Prüfen ---------- */
-function tryPlace(tok, field){
-  if (tok.done) return;
-  const t = field.dataset.type, T = TYPES[tok.type];
-  if (t === tok.type){
-    tok.done = true;
-    const pay = tok.tries === 0 ? PAY[level] : Math.round(PAY[level] / 2);
+function tryPlace(it, field){
+  if (it.done) return;
+  const t = field.dataset.type, T = TYPES[it.type];
+  if (t === it.type){
+    it.done = true;
+    const pay = it.tries === 0 ? PAY[level] : Math.round(PAY[level] / 2);
     save.money += pay; earnedThisSentence += pay; persist();
-    tok.el.classList.add('done'); tok.el.classList.remove('sel'); tok.el.style.background = T.color;
-    const s = document.createElement('span'); s.textContent = tok.word; s.style.background = T.color;
+    it.el.classList.add('done'); it.el.classList.remove('sel'); it.el.style.background = T.color;
+    const s = document.createElement('span'); s.textContent = it.word; s.style.background = T.color;
     field.querySelector('.got').appendChild(s);
     field.classList.remove('ok'); void field.offsetWidth; field.classList.add('ok');
     document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
     flyCoin(field, '+' + pay + ' €');
-    streak[t] = (tok.tries === 0 ? (streak[t]||0) + 1 : 0);
+    streak[t] = it.tries === 0 ? (streak[t]||0) + 1 : 0;
     totalRight[t] = (totalRight[t]||0) + 1;
     $('feedback').style.color = '#2f855a';
-    $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${tok.word}“ ist ${T.name === 'Präposition' || T.name === 'Konjunktion' ? 'eine' : 'ein'} ${T.name}.`;
+    $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${it.word}“ ist ${T.is}.`;
     beep(660,.08); setTimeout(()=>beep(880,.1),70);
     updateMoney(); updateExplanations();
-    if (sentence.every(k => k.punct || k.done || !LEVELS[level].includes(k.type))) setTimeout(sentenceDone, 900);
+    if (items.every(k => k.punct || k.done || k.other)) setTimeout(sentenceDone, 900);
   } else {
-    tok.tries++; perfect = false;
-    streak[t] = 0; streak[tok.type] = 0;
+    it.tries++; perfect = false;
+    streak[t] = 0; streak[it.type] = 0;
     field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad');
     $('feedback').style.color = '#c53030';
-    $('feedback').textContent = `„${tok.word}“ ist kein${TYPES[t].name === 'Präposition' || TYPES[t].name === 'Konjunktion' ? 'e' : ''} ${TYPES[t].name}. Versuch es nochmal!`;
+    $('feedback').textContent = `„${it.word}“ ist ${TYPES[t].isnt}. Versuch es nochmal!`;
     beep(200,.2,'sawtooth');
-    if (tok.tries >= 2){   // Hilfe: richtiges Feld blinkt
-      document.querySelector(`.field[data-type="${tok.type}"]`).classList.add('hintme');
+    if (it.tries >= 2){
+      document.querySelector(`.field[data-type="${it.type}"]`).classList.add('hintme');
       $('feedback').textContent += ' Tipp: Das blinkende Feld passt.';
     }
     updateExplanations();
@@ -454,13 +533,12 @@ function tryPlace(tok, field){
 
 function updateExplanations(){
   document.querySelectorAll('.field').forEach(f => {
-    const t = f.dataset.type, ok = (streak[t]||0) >= HIDE_AFTER;
-    f.querySelector('.expl').classList.toggle('gone', ok);
+    const t = f.dataset.type;
+    f.querySelector('.expl').classList.toggle('gone', (streak[t]||0) >= HIDE_AFTER);
     f.querySelector('.stars').textContent = totalRight[t] ? '✓ ' + totalRight[t] : '';
   });
 }
 
-const pick = a => a[Math.floor(Math.random()*a.length)];
 function flyCoin(el, txt){
   const r = el.getBoundingClientRect(), c = document.createElement('div');
   c.className = 'coinfly'; c.textContent = txt;
@@ -488,96 +566,347 @@ function sentenceDone(){
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
-/* ================= Villa ================= */
-function openVilla(){ updateMoney(); renderVilla(); renderShop(); $('villaOv').classList.remove('hidden'); }
+/* ================= Shop ================= */
+function openVilla(){
+  updateMoney(); $('villaOv').classList.remove('hidden');
+  renderShop(); start3D();
+}
+function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); }
 
 function renderShop(){
-  const s = $('shop'); s.innerHTML = '';
-  // Farben
-  const colorRow = (title, list, key) => {
-    const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = `<span class="ic">🎨</span><span class="nm">${title}<br><small>${COLOR_PRICE} € pro Farbe</small></span>`;
-    const sw = document.createElement('div'); sw.className = 'swatches';
-    for (const c of list){
-      const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
-      b.style.background = c; b.setAttribute('aria-label', 'Farbe');
-      b.onclick = () => { if (save[key] === c) return; if (save.money < COLOR_PRICE){ nope(b); return; }
-        save.money -= COLOR_PRICE; save[key] = c; persist(); updateMoney(); renderVilla(); renderShop(); beep(700,.08); };
-      sw.appendChild(b);
-    }
-    d.appendChild(sw); s.appendChild(d);
-  };
-  const h = document.createElement('div'); h.className = 'shopcat'; h.textContent = '🎨 Farben'; s.appendChild(h);
-  colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof');
-  for (const it of SHOP){
-    if (it.cat){ const c = document.createElement('div'); c.className = 'shopcat'; c.textContent = it.cat; s.appendChild(c); continue; }
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  for (const c of CATS){
+    const all = SHOP.filter(s => s.cat === c.id), own = all.filter(s => save.owned[s.id]).length;
+    const b = document.createElement('button');
+    b.className = 'tab' + (shopTab === c.id ? ' on' : '');
+    b.innerHTML = c.label + (all.length ? ` <small>${own}/${all.length}</small>` : '');
+    b.onclick = () => { shopTab = c.id; renderShop(); };
+    tabs.appendChild(b);
+  }
+  const s = $('shopList'); s.innerHTML = '';
+  if (shopTab === 'colors'){
+    const colorRow = (title, list, key) => {
+      const d = document.createElement('div'); d.className = 'item';
+      d.innerHTML = `<span class="ic">🎨</span><span class="nm">${title}<br><small>${COLOR_PRICE} € pro Farbe</small></span>`;
+      const sw = document.createElement('div'); sw.className = 'swatches';
+      for (const c of list){
+        const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
+        b.style.background = c; b.setAttribute('aria-label', 'Farbe');
+        b.onclick = () => { if (save[key] === c) return; if (save.money < COLOR_PRICE){ nope(b); return; }
+          save.money -= COLOR_PRICE; save[key] = c; persist(); updateMoney(); build3D(); renderShop(); beep(700,.08); };
+        sw.appendChild(b);
+      }
+      d.appendChild(sw); s.appendChild(d);
+    };
+    colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof');
+    return;
+  }
+  for (const it of SHOP.filter(x => x.cat === shopTab)){
     const owned = !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
     const d = document.createElement('div'); d.className = 'item' + (owned ? ' owned' : '');
     d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}${locked ? '<br><small>braucht: Zweites Stockwerk</small>' : ''}</span>`;
     const b = document.createElement('button');
     if (owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
     else { b.textContent = it.price + ' €'; b.disabled = locked || save.money < it.price; }
-    b.onclick = () => { save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); renderVilla(); renderShop();
+    b.onclick = () => { save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); build3D(); renderShop();
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
 }
 function nope(el){ el.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:250}); }
 
-function renderVilla(){
-  const o = save.owned, wall = save.wall, roof = save.roof;
-  const top = o.floor2 ? 70 : 120, x0 = 120, x1 = 280;
-  const E = (ch, x, y, size=26) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${ch}</text>`;
-  let g = `
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
-  <rect width="400" height="260" fill="url(#sky)"/>
-  <circle cx="350" cy="40" r="20" fill="#ffd54a"/>
-  <ellipse cx="80" cy="45" rx="28" ry="10" fill="#fff" opacity=".9"/><ellipse cx="100" cy="38" rx="20" ry="10" fill="#fff" opacity=".9"/>
-  <rect y="200" width="400" height="60" fill="#7cc35b"/>
-  <path d="M185 200 L215 200 L235 260 L165 260Z" fill="#d9c7a3"/>`;
-  if (o.heli) g += E('🚁', 60, 80, 34);
+/* ================= 3D-Villa (three.js) ================= */
+let V = null;   // { renderer, scene, camera, group, angle, elev, dist, anim, raf, drag }
+
+function init3D(){
+  if (V) return true;
+  if (!window.THREE){ $('no3d').classList.remove('hidden'); return false; }
+  const canvas = $('villaCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#a9d8ff');
+  scene.fog = new THREE.Fog('#cde8ff', 55, 110);
+  const camera = new THREE.PerspectiveCamera(36, 4/3, 0.1, 300);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#5f8a45', 0.55));
+  const sun = new THREE.DirectionalLight('#fff1d6', 0.75);
+  sun.position.set(16, 26, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left:-22, right:22, top:22, bottom:-22, near:1, far:80 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 48), new THREE.MeshStandardMaterial({ color:'#6fae4f', roughness:1 }));
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(27, 23), new THREE.MeshStandardMaterial({ color:'#7cc25a', roughness:1 }));
+  lawn.rotation.x = -Math.PI/2; lawn.position.set(0, 0.01, 0.5); lawn.receiveShadow = true; scene.add(lawn);
+
+  V = { renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
+  canvas.addEventListener('pointerdown', e => { V.drag = { x:e.clientX, y:e.clientY, a:V.angle, el:V.elev }; canvas.setPointerCapture(e.pointerId); V.idle = 0; });
+  canvas.addEventListener('pointermove', e => { if (!V.drag) return;
+    V.angle = V.drag.a - (e.clientX - V.drag.x) * 0.01;
+    V.elev = Math.max(0.12, Math.min(1.2, V.drag.el + (e.clientY - V.drag.y) * 0.006)); });
+  const up = () => { V.drag = null; V.idle = 0; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); V.dist = Math.max(18, Math.min(50, V.dist + e.deltaY * 0.03)); }, { passive:false });
+  window.addEventListener('resize', size3D);
+  return true;
+}
+
+function size3D(){
+  if (!V) return;
+  const box = $('view3d').getBoundingClientRect();
+  if (!box.width) return;
+  V.renderer.setSize(box.width, box.height, false);
+  V.camera.aspect = box.width / box.height; V.camera.updateProjectionMatrix();
+}
+
+function start3D(){
+  if (!init3D()) return;
+  build3D();
+  requestAnimationFrame(() => { size3D(); });
+  cancelAnimationFrame(V.raf);
+  let last = performance.now();
+  const loop = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!V.drag){ V.idle += dt; if (V.idle > 2.5) V.angle += dt * 0.12; }
+    const r = V.dist;
+    V.camera.position.set(Math.sin(V.angle) * Math.cos(V.elev) * r, 1.5 + Math.sin(V.elev) * r, Math.cos(V.angle) * Math.cos(V.elev) * r);
+    V.camera.lookAt(0, 2.2, 1);
+    for (const a of V.anim) a(now / 1000, dt);
+    V.renderer.render(V.scene, V.camera);
+    V.raf = requestAnimationFrame(loop);
+  };
+  V.raf = requestAnimationFrame(loop);
+}
+function stop3D(){ if (V) cancelAnimationFrame(V.raf); }
+
+function build3D(){
+  if (!V) return;
+  if (V.group){ V.scene.remove(V.group); V.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const G = new THREE.Group(); V.group = G; V.anim = []; V.scene.add(G);
+  const o = save.owned;
+  const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness:.75, metalness:0 }, extra || {}));
+  const add = (mesh, parent) => { mesh.castShadow = mesh.receiveShadow = true; (parent || G).add(mesh); return mesh; };
+  const box = (w,h,d,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat), parent); m.position.set(x,y,z); return m; };
+  const cyl = (rt,rb,h,mat,x,y,z,seg,parent) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20), mat), parent); m.position.set(x,y,z); return m; };
+  const sph = (r,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), parent); m.position.set(x,y,z); return m; };
+
+  const wallM = M(save.wall), roofM = M(save.roof, { roughness:.6 }), white = M('#fafafa'), stone = M('#b9b4aa'),
+        glass = M('#9fd3ff', { roughness:.15, metalness:.3, emissive:'#26506e', emissiveIntensity:.25 }),
+        wood = M('#7a4b2a'), dark = M('#2d3748', { roughness:.4 }), green = M('#3f8f3a'), gold = M('#f5b301', { metalness:.6, roughness:.3 });
+
+  const W = 8, D = 6, floors = o.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
+  // Haus
+  box(W + .5, base, D + .5, stone, 0, base/2, 0);
+  box(W, H, D, wallM, 0, base + H/2, 0);
+  if (floors === 2) box(W + .12, .18, D + .12, white, 0, base + FH, 0);
+  box(W + .1, .2, D + .1, white, 0, top - .1, 0);
+  // Giebel + Dach
+  const gh = 2.5, gable = new THREE.Shape();
+  gable.moveTo(-W/2, 0); gable.lineTo(W/2, 0); gable.lineTo(0, gh); gable.lineTo(-W/2, 0);
+  const gm = add(new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth:D, bevelEnabled:false }), wallM));
+  gm.position.set(0, top, -D/2);
+  const ov = .6, ex = W/2 + ov, ey = top - ov * gh / (W/2), ry = top + gh + .12;
+  const slabLen = Math.hypot(ex, ry - ey), ang = Math.atan2(ry - ey, ex);
+  const slabL = box(slabLen, .22, D + 1, roofM, -ex/2, (ey + ry)/2, 0); slabL.rotation.z = ang;
+  const slabR = box(slabLen, .22, D + 1, roofM,  ex/2, (ey + ry)/2, 0); slabR.rotation.z = -ang;
+  box(.3, .3, D + 1.05, roofM, 0, ry, 0);
+  // Schornstein
+  box(.7, 1.6, .7, M('#9b4a3a'), -2.2, top + 1.6, -1.2);
+  if (o.solar){
+    for (let i = 0; i < 3; i++){
+      const p = box(slabLen * .55, .07, 1.5, dark, 0, .16, -2 + i * 1.75, slabR);
+      p.material = M('#1e3a8a', { metalness:.5, roughness:.25, emissive:'#0b1d4a', emissiveIntensity:.3 });
+    }
+  }
+  // Fenster
+  const win = (x, y, z, rotY) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0; G.add(g);
+    const w = o.windows ? 1.9 : 1.2, h = o.windows ? 1.7 : 1.2;
+    box(w + .22, h + .22, .1, white, 0, 0, 0, g);
+    box(w, h, .1, glass, 0, 0, .04, g);
+    box(.07, h, .14, white, 0, 0, .05, g); box(w, .07, .14, white, 0, 0, .05, g);
+    box(w + .4, .1, .3, white, 0, -h/2 - .15, .12, g);
+  };
+  for (let f = 0; f < floors; f++){
+    const y = base + f * FH + 1.65;
+    if (f === 0){ win(-2.5, y, D/2 + .05); win(2.5, y, D/2 + .05); }
+    else { win(-2.6, y, D/2 + .05); win(0, y, D/2 + .05); win(2.6, y, D/2 + .05); }
+    win(W/2 + .05, y, 0, Math.PI/2); win(-W/2 - .05, y, 0, -Math.PI/2);
+    win(-1.8, y, -D/2 - .05, Math.PI); win(1.8, y, -D/2 - .05, Math.PI);
+  }
+  // Tür + Vordach + Stufen
+  box(1.35, 2.25, .14, wood, 0, base + 1.12, D/2 + .05);
+  sph(.07, gold, .45, base + 1.1, D/2 + .16);
+  box(2.2, .14, 1.1, roofM, 0, base + 2.6, D/2 + .5);
+  box(2, .15, .8, stone, 0, .08, D/2 + .55);
+  if (o.balcony){
+    box(3.6, .2, 1.4, stone, 0, base + FH, D/2 + .7);
+    for (let i = 0; i <= 9; i++) cyl(.04, .04, .9, white, -1.75 + i * .39, base + FH + .55, D/2 + 1.35, 8);
+    box(3.6, .08, .08, white, 0, base + FH + 1, D/2 + 1.35);
+  }
   // Turm
   if (o.tower){
-    g += `<rect x="80" y="${top-30}" width="42" height="${200-top+30}" fill="${wall}" stroke="#1f2a44" stroke-width="2"/>
-          <path d="M74 ${top-30} L128 ${top-30} L101 ${top-75}Z" fill="${roof}" stroke="#1f2a44" stroke-width="2"/>
-          <rect x="93" y="${top-10}" width="16" height="20" rx="8" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/>
-          <path d="M101 ${top-75} L101 ${top-92} L114 ${top-86} L101 ${top-80}" fill="#e53e3e" stroke="#1f2a44" stroke-width="1.5"/>`;
+    const tx = -W/2 - .9, tz = D/2 - .9, th = H + 2.2;
+    cyl(1.4, 1.5, th, wallM, tx, th/2, tz, 28);
+    cyl(1.6, 1.6, .25, white, tx, th, tz, 28);
+    const cone = cyl(0, 1.9, 2.8, roofM, tx, th + 1.5, tz, 28);
+    cyl(.03, .03, 1.2, dark, tx, th + 3.4, tz, 6);
+    box(.7, .4, .03, M('#e53e3e'), tx + .36, th + 3.8, tz);
+    const tw = new THREE.Group(); tw.position.set(tx, th - 1.4, tz); G.add(tw);
+    tw.rotation.y = Math.PI * .25;
+    box(.8, 1.1, .1, glass, 0, 0, 1.45, tw);
   }
-  // Garage
+  // Garage + Einfahrt
+  const gx = W/2 + 2.6;
   if (o.garage){
-    g += `<rect x="282" y="150" width="70" height="50" fill="${wall}" stroke="#1f2a44" stroke-width="2"/>
-          <path d="M276 150 L358 150 L317 128Z" fill="${roof}" stroke="#1f2a44" stroke-width="2"/>
-          <rect x="292" y="165" width="50" height="35" fill="#cbd5e0" stroke="#1f2a44" stroke-width="2"/>
-          <path d="M292 172 H342 M292 179 H342 M292 186 H342 M292 193 H342" stroke="#a0aec0"/>`;
+    box(4.2, 2.8, 5, wallM, gx, 1.4, .5);
+    box(4.6, .25, 5.4, roofM, gx, 2.92, .5);
+    box(3.1, 2.25, .08, M('#c3c8cf', { metalness:.3 }), gx, 1.15, 3.04);
+    for (let i = 1; i < 6; i++) box(3.1, .04, .1, M('#9aa3ad'), gx, .05 + i * .38, 3.06);
   }
-  // Haus
-  g += `<rect x="${x0}" y="${top}" width="${x1-x0}" height="${200-top}" fill="${wall}" stroke="#1f2a44" stroke-width="2.5"/>
-        <path d="M${x0-12} ${top} L${x1+12} ${top} L200 ${top-55}Z" fill="${roof}" stroke="#1f2a44" stroke-width="2.5"/>`;
-  if (o.solar) g += `<path d="M${x0+18} ${top-6} L${x0+48} ${top-6} L${x0+74} ${top-34} L${x0+44} ${top-34}Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5"/>
-                     <path d="M${x0+32} ${top-6} L${x0+58} ${top-34} M${x0+31} ${top-20} L${x0+61} ${top-20}" stroke="#93c5fd" stroke-width="1"/>`;
-  if (o.floor2) g += `<line x1="${x0}" y1="120" x2="${x1}" y2="120" stroke="#1f2a44" stroke-width="2"/>`;
-  // Fenster
-  const win = (x, y) => o.windows
-    ? `<rect x="${x-17}" y="${y-14}" width="34" height="30" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/><path d="M${x} ${y-14} V${y+16} M${x-17} ${y+1} H${x+17}" stroke="#1f2a44" stroke-width="1.5"/>`
-    : `<rect x="${x-11}" y="${y-10}" width="22" height="20" fill="#9fd3ff" stroke="#1f2a44" stroke-width="2"/><path d="M${x} ${y-10} V${y+10}" stroke="#1f2a44" stroke-width="1.5"/>`;
-  g += win(150, 155) + win(250, 155);
-  if (o.floor2) g += win(150, 95) + win(200, 95) + win(250, 95);
-  if (o.balcony) g += `<rect x="175" y="117" width="50" height="5" fill="#8b5a2b"/><path d="M178 122 V136 M186 122 V136 M194 122 V136 M202 122 V136 M210 122 V136 M218 122 V136 M175 136 H225" stroke="#1f2a44" stroke-width="2"/>`;
-  // Tür
-  g += `<rect x="187" y="160" width="26" height="40" rx="3" fill="#8b5a2b" stroke="#1f2a44" stroke-width="2"/><circle cx="208" cy="181" r="2" fill="#ffd54a"/>`;
+  if (o.garage || o.car) box(3.4, .04, 8, M('#a7a29a', { roughness:.95 }), gx, .03, 7);
+  // Weg zur Tür
+  box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), 0, .03, D/2 + 4.9);
+
   // Garten
-  if (o.fence){ let f = ''; for (let x = 5; x < 400; x += 14) if (x < 165 || x > 235) f += `<rect x="${x}" y="196" width="8" height="22" fill="#fff" stroke="#8b7d6b"/>`; g += f + `<rect x="0" y="203" width="165" height="4" fill="#fff"/><rect x="235" y="203" width="165" height="4" fill="#fff"/>`; }
-  if (o.tree) g += E('🌳', 40, 200, 60);
-  if (o.palms) g += E('🌴', 370, 205, 52) + (o.garage ? '' : E('🌴', 330, 200, 44));
-  if (o.pool) g += `<rect x="272" y="215" width="110" height="34" rx="10" fill="#4fc3f7" stroke="#fff" stroke-width="4"/><path d="M285 230 q8 -5 16 0 t16 0 t16 0 t16 0 t16 0" stroke="#e1f5fe" fill="none" stroke-width="2"/>`;
-  if (o.fountain) g += E('⛲', 100, 245, 34);
-  if (o.tramp) g += `<ellipse cx="45" cy="238" rx="28" ry="8" fill="#2d3748" stroke="#1f2a44"/><path d="M22 238 V252 M68 238 V252" stroke="#1f2a44" stroke-width="3"/>` + E('🤸', 45, 228, 22);
-  if (o.flowers) g += E('🌷🌼🌷', 140, 214, 16) + E('🌷🌼🌷', 262, 214, 16);
-  if (o.car) g += E('🚗', o.garage ? 317 : 320, 205, 34);
-  if (o.sports) g += E('🏎️', 150, 252, 34);
-  if (o.dog) g += E('🐕', 240, 240, 24);
-  if (o.cat) g += E('🐈', o.floor2 ? 250 : 165, o.floor2 ? 120 : 200, 18);
-  $('villaSvg').innerHTML = g;
+  if (o.flowers){
+    const cols = ['#e53e3e','#f6ad55','#ed64a6','#f6e05e','#9f7aea','#ffffff'];
+    for (const side of [-1, 1]){
+      box(2.8, .25, .9, M('#6b4423', { roughness:1 }), side * 2.55, .12, D/2 + .9);
+      for (let i = 0; i < 7; i++){
+        const x = side * 2.55 - 1.2 + i * .4, z = D/2 + .75 + (i % 2) * .3;
+        cyl(.025, .025, .45, green, x, .45, z, 5);
+        sph(.13, M(cols[(i + (side > 0 ? 3 : 0)) % cols.length]), x, .7, z);
+      }
+    }
+  }
+  if (o.fence){
+    const posts = [], add2 = (x, z) => posts.push([x, z]);
+    for (let x = -13; x <= 13.01; x += 1) if (Math.abs(x) > 1.2 && !(x > gx - 2 && x < gx + 2)) add2(x, 11.5);
+    for (let z = -10; z < 11.5; z += 1){ add2(-13, z); add2(13, z); }
+    const pm = M('#ffffff');
+    for (const [x, z] of posts) box(.14, 1, .14, pm, x, .5, z);
+    const rail = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1);
+      for (const y of [.35, .8]){ const r = box(len, .08, .06, pm, (x1 + x2)/2, y, (z1 + z2)/2); r.rotation.y = -Math.atan2(z2 - z1, x2 - x1); } };
+    rail(-13, 11.5, -1.2, 11.5); rail(1.2, 11.5, gx - 2, 11.5); rail(gx + 2, 11.5, 13, 11.5);
+    rail(-13, -10, -13, 11.5); rail(13, -10, 13, 11.5);
+  }
+  if (o.lamps){
+    for (const [x, z] of [[-1.4, 6], [1.4, 6], [-1.4, 10], [1.4, 10]]){
+      cyl(.06, .08, 1.7, dark, x, .85, z, 8);
+      sph(.2, M('#fff3c4', { emissive:'#ffd36b', emissiveIntensity:1 }), x, 1.8, z);
+      cyl(.25, .1, .12, dark, x, 1.98, z, 8);
+    }
+  }
+  if (o.tree){
+    cyl(.35, .5, 3.4, wood, -10, 1.7, 1, 10);
+    const leaf = M('#3d8b37', { roughness:.9 });
+    sph(1.9, leaf, -10, 4.4, 1); sph(1.4, leaf, -9, 3.8, 1.8); sph(1.4, leaf, -10.9, 3.9, .3); sph(1.2, leaf, -10, 5.6, .8);
+  }
+  if (o.palms){
+    const palm = (x, z, lean) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = lean; G.add(g);
+      const trunkM = M('#9c7a4f', { roughness:.9 });
+      let px = 0, py = 0;
+      for (let i = 0; i < 7; i++){ const s = cyl(.22 - i * .015, .26 - i * .015, .75, trunkM, px, py + .37, 0, 10, g); s.rotation.z = -i * .04; px += i * .03; py += .72; }
+      const lm = M('#2f9e44', { roughness:.8, side:THREE.DoubleSide });
+      for (let i = 0; i < 8; i++){
+        const pivot = new THREE.Group(); pivot.position.set(px, py, 0); pivot.rotation.y = i * Math.PI / 4; g.add(pivot);
+        const lf = box(2.6, .05, .55, lm, 1.25, -.35, 0, pivot); lf.rotation.z = -.38;
+      }
+      sph(.25, M('#6b4f2a'), px, py - .1, 0, g);
+    };
+    palm(11, 8.5, .3); palm(11.3, 3.5, 2.2);
+  }
+  if (o.tramp){
+    const tx = -9.5, tz = -5.5;
+    for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; cyl(.05, .05, .8, dark, tx + Math.cos(a) * 1.5, .4, tz + Math.sin(a) * 1.5, 6); }
+    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .1, 10, 40), M('#3182ce')));
+    ring.rotation.x = Math.PI/2; ring.position.set(tx, .82, tz);
+    cyl(1.45, 1.45, .04, M('#1a202c'), tx, .8, tz, 40);
+  }
+  if (o.fountain){
+    const fx = 3.5, fz = 8;
+    cyl(1.3, 1.4, .55, stone, fx, .28, fz, 32);
+    cyl(1.12, 1.12, .06, M('#4fb3e8', { roughness:.1, metalness:.2 }), fx, .53, fz, 32);
+    cyl(.18, .25, 1.4, stone, fx, 1.1, fz, 12);
+    cyl(.7, .3, .3, stone, fx, 1.85, fz, 24);
+    const jet = sph(.22, M('#bde6ff', { transparent:true, opacity:.75, roughness:.1 }), fx, 2.2, fz);
+    jet.castShadow = false;
+    V.anim.push(t => { const s = 1 + Math.sin(t * 6) * .2; jet.scale.set(1, s * 1.4, 1); jet.position.y = 2.15 + Math.sin(t * 6) * .06; });
+  }
+  if (o.pool){
+    const px = -7.5, pz = 6.8;
+    box(5.6, .3, 3.6, M('#f2f2f2'), px, .15, pz);
+    const water = box(5, .06, 3, M('#2fb3e6', { roughness:.05, metalness:.25, emissive:'#0a5a80', emissiveIntensity:.25 }), px, .3, pz);
+    water.castShadow = false;
+    for (const dx of [-.25, .25]){ const l = add(new THREE.Mesh(new THREE.TorusGeometry(.35, .04, 6, 16, Math.PI), M('#cbd5e0', { metalness:.8, roughness:.2 }))); l.position.set(px + 2.2 + dx, .5, pz - 1.5); l.rotation.y = Math.PI/2; }
+    V.anim.push(t => { water.material.emissiveIntensity = .22 + Math.sin(t * 2) * .06; });
+  }
+  // Tiere
+  if (o.dog){
+    const g = new THREE.Group(); g.position.set(2, 0, D/2 + 2.2); g.rotation.y = -.6; G.add(g);
+    const fur = M('#a0682f');
+    const body = sph(.38, fur, 0, .62, 0, g); body.scale.set(1.5, .9, .9);
+    sph(.27, fur, .6, .95, 0, g);
+    box(.25, .16, .2, fur, .85, .9, 0, g); sph(.05, dark, .98, .93, 0, g);
+    box(.08, .22, .14, M('#6b4423'), .55, 1.18, .14, g); box(.08, .22, .14, M('#6b4423'), .55, 1.18, -.14, g);
+    for (const [lx, lz] of [[.35,.15],[.35,-.15],[-.35,.15],[-.35,-.15]]) cyl(.07, .07, .45, fur, lx, .22, lz, 8, g);
+    const tail = cyl(.04, .05, .45, fur, -.62, .85, 0, 6, g); tail.rotation.z = .9;
+    V.anim.push(t => { tail.rotation.x = Math.sin(t * 10) * .5; });
+  }
+  if (o.cat){
+    const g = new THREE.Group();
+    if (o.balcony) g.position.set(1, base + FH + .1, D/2 + 1); else g.position.set(-1.9, .27, D/2 + 1.6);
+    g.rotation.y = .5; G.add(g);
+    const fur = M('#f0a35e');
+    const body = sph(.25, fur, 0, .3, 0, g); body.scale.set(1.4, .9, .9);
+    sph(.19, fur, .38, .52, 0, g);
+    const e1 = cyl(0, .07, .14, fur, .38, .73, .09, 6, g), e2 = cyl(0, .07, .14, fur, .38, .73, -.09, 6, g);
+    for (const [lx, lz] of [[.2,.1],[.2,-.1],[-.2,.1],[-.2,-.1]]) cyl(.045, .045, .2, fur, lx, .1, lz, 6, g);
+    const tail = cyl(.03, .04, .5, fur, -.38, .55, 0, 6, g); tail.rotation.z = -.4;
+    V.anim.push(t => { tail.rotation.z = -.4 + Math.sin(t * 2) * .2; });
+  }
+  // Fahrzeuge
+  const car = (x, z, rotY, color, sporty) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; G.add(g);
+    const paint = M(color, { metalness:.5, roughness:.3 });
+    if (sporty){
+      box(1.9, .45, 4, paint, 0, .55, 0, g);
+      box(1.5, .4, 1.5, M('#1a202c', { roughness:.15, metalness:.4 }), 0, .95, -.2, g);
+      box(1.9, .06, .4, paint, 0, 1.05, -1.85, g); box(.1, .3, .1, dark, -.7, .88, -1.85, g); box(.1, .3, .1, dark, .7, .88, -1.85, g);
+    } else {
+      box(1.9, .7, 3.8, paint, 0, .65, 0, g);
+      box(1.65, .6, 2, M('#a0c4dd', { roughness:.1, metalness:.4 }), 0, 1.3, -.2, g);
+      box(1.7, .08, 2.1, paint, 0, 1.62, -.2, g);
+    }
+    for (const [wx, wz] of [[.9, 1.25], [-.9, 1.25], [.9, -1.25], [-.9, -1.25]]){
+      const w = cyl(.38, .38, .3, M('#111'), wx, .38, wz, 16, g); w.rotation.z = Math.PI/2;
+    }
+    box(.35, .12, .05, M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 }), .6, .7, sporty ? 2 : 1.91, g);
+    box(.35, .12, .05, M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 }), -.6, .7, sporty ? 2 : 1.91, g);
+  };
+  if (o.car) car(gx, 7.2, 0, '#d63a3a', false);
+  if (o.sports) car(-3.8, 10, Math.PI/2, '#f2c418', true);
+  // Hubschrauber
+  if (o.heli){
+    const hx = 7.5, hz = -7.5;
+    const pad = cyl(2.4, 2.4, .05, M('#4a5568'), hx, .03, hz, 40); pad.castShadow = false;
+    box(.25, .06, 1.6, white, hx - .45, .07, hz); box(.25, .06, 1.6, white, hx + .45, .07, hz); box(.9, .06, .25, white, hx, .07, hz);
+    const g = new THREE.Group(); g.position.set(hx, 2.6, hz); g.rotation.y = .7; G.add(g);
+    const hm = M('#2b6cb0', { metalness:.4, roughness:.35 });
+    const b = sph(.9, hm, 0, 0, 0, g); b.scale.set(1, .85, 1.5);
+    const cab = sph(.6, M('#bfe3ff', { roughness:.1, metalness:.5 }), 0, .15, .85, g); cab.scale.set(1, .8, .8);
+    const tl = cyl(.12, .25, 2.6, hm, 0, .2, -2.1, 10, g); tl.rotation.x = Math.PI/2;
+    box(.08, .6, .4, hm, 0, .45, -3.3, g);
+    for (const s of [-.55, .55]){ box(.06, .06, 2.2, dark, s, -.95, 0, g); box(.05, .4, .05, dark, s, -.75, .5, g); box(.05, .4, .05, dark, s, -.75, -.5, g); }
+    cyl(.07, .07, .4, dark, 0, .9, 0, 8, g);
+    const rotor = new THREE.Group(); rotor.position.set(0, 1.1, 0); g.add(rotor);
+    box(5, .04, .22, dark, 0, 0, 0, rotor); box(.22, .04, 5, dark, 0, 0, 0, rotor);
+    V.anim.push((t, dt) => { rotor.rotation.y += dt * 18; g.position.y = 2.6 + Math.sin(t * 1.5) * .25; });
+  }
 }
 
 /* ================= Knöpfe ================= */
@@ -586,22 +915,22 @@ document.querySelectorAll('[data-tags]').forEach(el => {
 });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('nextBtn').onclick = () => {
-  $('villaOv').classList.add('hidden');
+  closeVilla();
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
   sIdx++; loadSentence();
 };
 $('villaBtn').onclick = () => {
   $('villaTitle').textContent = 'Meine Villa 🏡';
-  $('villaSub').textContent = 'Hier kannst du dein Geld ausgeben.';
+  $('villaSub').textContent = 'Hier kannst du dein Geld ausgeben. Ziehe am Bild, um die Villa zu drehen.';
   $('nextBtn').textContent = 'Zurück zum Satz ➜'; $('nextBtn').dataset.mode = 'view';
   openVilla();
 };
 $('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
 $('resetBtn').onclick = () => {
   if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
-  save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:save.lang }; persist(); updateMoney();
+  save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:save.lang, showTrans:save.showTrans }; persist(); updateMoney();
 };
-updateMoney();
+updateMoney(); applyTransSetting();
 </script>
 </body>
 </html>
