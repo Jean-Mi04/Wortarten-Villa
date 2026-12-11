@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Wortarten-Villa</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{--ink:#1f2a44;--bg:#f6f1e7;--card:#fff;--gold:#f5b301}
   *{box-sizing:border-box}
@@ -89,7 +90,11 @@
   /* Villa */
   #villaWrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem;align-items:start}
   @media (max-width:820px){#villaWrap{grid-template-columns:1fr}}
-  #view3d{position:sticky;top:0;border-radius:16px;overflow:hidden;background:#9fd4ff;aspect-ratio:4/3;touch-action:none}
+  #villaWrap.single{grid-template-columns:1fr}
+  #villaWrap.single #view3d{max-width:820px;margin:0 auto;width:100%}
+  .phead{position:sticky;top:-1.3rem;z-index:6;background:var(--bg);margin:-1.3rem -1.5rem .4rem;padding:1rem 1.5rem .5rem;
+    border-bottom:2px solid #e5dfd2}
+  #view3d{position:sticky;top:3.6rem;border-radius:16px;overflow:hidden;background:#9fd4ff;aspect-ratio:4/3;touch-action:none}
   #villaCanvas{width:100%;height:100%;display:block;cursor:grab}
   #view3d .tip{position:absolute;left:.6rem;bottom:.5rem;background:rgba(255,255,255,.8);border-radius:99px;padding:.15rem .6rem;font-size:.8rem;font-weight:600}
   #placeBar{position:absolute;left:.5rem;right:.5rem;top:.5rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;
@@ -99,6 +104,15 @@
   #placeBar button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:.25rem .6rem;font-weight:700}
   #placeBar button.go{background:var(--gold)}
   .item button.place{background:#fff}
+  .item .cnt{background:var(--ink);color:#fff;border-radius:99px;padding:0 .45rem;font-size:.85rem;margin-left:.2rem}
+  .cform{display:grid;gap:.6rem;max-width:420px}
+  .cform input{font:inherit;padding:.5rem .7rem;border-radius:10px;border:2px solid #cbd5e0}
+  .vgrid{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:.8rem}
+  .vcard{background:#fff;border:2px solid #e5dfd2;border-radius:14px;padding:.7rem .8rem;text-align:left;display:flex;flex-direction:column;gap:.25rem}
+  .vcard.me{border-color:var(--gold)}
+  .vcard b{font-size:1.1rem}
+  .vcard small{opacity:.7}
+  .msg{background:#fff7dd;border:2px solid #f0d98a;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
   .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
   .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
@@ -125,6 +139,7 @@
   <button class="hbtn" id="transBtn">🌍 Übersetzung: an</button>
   <select id="langSel" aria-label="Sprache für Übersetzung"></select>
   <button class="hbtn" id="villaBtn">Meine Villa</button>
+  <button class="hbtn" id="classBtn">👥 Klasse</button>
   <button class="hbtn" id="menuBtn">Menü</button>
 </header>
 
@@ -157,9 +172,19 @@
   </div>
 </div>
 
+<div class="overlay hidden" id="classOv">
+  <div class="panel" style="max-width:900px">
+    <div class="row" style="justify-content:space-between">
+      <h2>👥 Villen der Klasse</h2>
+      <button class="big" id="classClose" style="font-size:1rem;padding:.4rem .9rem">Schließen</button>
+    </div>
+    <div id="classBody"></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="villaOv">
   <div class="panel">
-    <div class="row" style="justify-content:space-between">
+    <div class="row phead" style="justify-content:space-between">
       <h2 id="villaTitle">Satz geschafft! 🎉</h2>
       <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
     </div>
@@ -173,11 +198,12 @@
           <span class="ptip">Mit dem Finger verschieben</span>
           <button id="rotBtn">↻ Drehen</button>
           <button id="resetPosBtn">↺ Alter Platz</button>
+          <button id="sellBtn">🗑️ Verkaufen</button>
           <button id="donePlace" class="go">✓ Fertig</button>
         </div>
         <div id="no3d" class="hidden">Für die 3D-Villa braucht das Gerät beim ersten Öffnen Internet.</div>
       </div>
-      <div>
+      <div id="shopCol">
         <div class="tabs" id="tabs"></div>
         <div id="shopList"></div>
       </div>
@@ -189,6 +215,13 @@
 </div>
 
 <script>
+/* =====================================================================
+   KLASSEN-FUNKTION (Supabase) – hier die Daten aus dem Supabase-Projekt eintragen
+   (Project Settings → API: „Project URL“ und „anon public“ Key). Leer = Funktion aus.
+   ===================================================================== */
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+
 /* =====================================================================
    DATEN – Lehrkräfte können hier Sätze, Erklärungen und Preise anpassen
    ===================================================================== */
@@ -397,7 +430,14 @@ const COLOR_PRICE = 20;
 const SAVE_KEY = 'wortarten_villa_v1';
 let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:'en', showTrans:true };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); if (!LANGS[save.lang]) save.lang = 'en'; } catch(e){}
-function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+// Exemplare der verschiebbaren Objekte (man kann sie mehrfach kaufen)
+save.inst = save.inst || []; save.nextUid = save.nextUid || 1;
+for (const id of MOVABLE) if (save.owned[id]){   // alte Spielstände übernehmen
+  const p = (save.pos && save.pos[id]) || {};
+  save.inst.push(Object.assign({ uid: save.nextUid++, id }, p)); delete save.owned[id];
+}
+const countOf = (st, id) => (st.inst || []).filter(i => i.id === id).length;
+var persist = function(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} };
 
 let level = 1, order = [], sIdx = 0, items = [], selected = null, shopTab = 'build';
 let streak = {}, totalRight = {}, earnedThisSentence = 0, perfect = true;
@@ -647,16 +687,21 @@ function sentenceDone(){
 }
 
 /* ================= Shop ================= */
-function openVilla(){
+function openVilla(viewData){
   updateMoney(); $('villaOv').classList.remove('hidden');
-  renderShop(); start3D();
+  const own = !viewData;
+  $('shopCol').classList.toggle('hidden', !own); $('money2').classList.toggle('hidden', !own);
+  $('villaWrap').classList.toggle('single', !own);
+  if (own) renderShop();
+  if (init3D()){ V.viewData = viewData || null; }
+  start3D(); selectPlace(null);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); }
+function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
 
 function renderShop(){
   const tabs = $('tabs'); tabs.innerHTML = '';
   for (const c of CATS){
-    const all = SHOP.filter(s => s.cat === c.id), own = all.filter(s => save.owned[s.id]).length;
+    const all = SHOP.filter(s => s.cat === c.id), own = all.filter(s => save.owned[s.id] || countOf(save, s.id)).length;
     const b = document.createElement('button');
     b.className = 'tab' + (shopTab === c.id ? ' on' : '');
     b.innerHTML = c.label + (all.length ? ` <small>${own}/${all.length}</small>` : '');
@@ -682,18 +727,27 @@ function renderShop(){
     return;
   }
   for (const it of SHOP.filter(x => x.cat === shopTab)){
-    const owned = !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
+    const multi = MOVABLE.has(it.id), n = multi ? countOf(save, it.id) : 0;
+    const owned = multi ? n > 0 : !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
     const d = document.createElement('div'); d.className = 'item' + (owned ? ' owned' : '');
     const need = locked ? SHOP.find(x => x.id === it.needs).name : '';
-    d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}${locked ? '<br><small>braucht: ' + need + '</small>' : ''}</span>`;
+    d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}` +
+      (multi && n ? ` <span class="cnt">× ${n}</span>` : '') +
+      (locked ? '<br><small>braucht: ' + need + '</small>' : '') + `</span>`;
+    if (multi && n){
+      const p = document.createElement('button'); p.className = 'place'; p.textContent = '📍'; p.title = 'Platzieren';
+      p.onclick = () => { const last = save.inst.filter(i => i.id === it.id).pop(); selectPlace(last.uid); };
+      d.appendChild(p);
+    }
     const b = document.createElement('button');
-    if (owned && MOVABLE.has(it.id)){ b.textContent = '📍 Platzieren'; b.className = 'place'; }
-    else if (owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
-    else { b.textContent = it.price + ' €'; b.disabled = locked || save.money < it.price; }
+    if (!multi && owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
+    else { b.textContent = (multi && n ? '+1 · ' : '') + it.price + ' €'; b.disabled = locked || save.money < it.price; }
     b.onclick = () => {
-      if (owned){ selectPlace(it.id); return; }
-      save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); build3D(); renderShop();
-      if (MOVABLE.has(it.id)) selectPlace(it.id);
+      save.money -= it.price;
+      let uid = null;
+      if (multi){ uid = save.nextUid++; save.inst.push({ uid, id: it.id }); } else save.owned[it.id] = true;
+      persist(); updateMoney(); build3D(); renderShop();
+      if (uid) selectPlace(uid);
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
@@ -737,9 +791,9 @@ function init3D(){
     aim(e);
     const hits = ray.intersectObjects(V.movables || [], true);
     if (hits.length){
-      let ob = hits[0].object; while (ob && !(ob.userData && ob.userData.id)) ob = ob.parent;
-      if (ob){
-        selectPlace(ob.userData.id);
+      let ob = hits[0].object; while (ob && !(ob.userData && ob.userData.uid)) ob = ob.parent;
+      if (ob && !V.viewData){
+        selectPlace(ob.userData.uid);
         ray.ray.intersectPlane(plane, hp);
         V.move = { obj:ob, ox:ob.position.x - hp.x, oz:ob.position.z - hp.z };
         return;
@@ -800,19 +854,26 @@ function start3D(){
 function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
 
 /* ---------- Objekte platzieren ---------- */
-function findMovable(id){ return V && (V.movables || []).find(m => m.userData.id === id); }
-function selectPlace(id){
+function findMovable(uid){ return V && (V.movables || []).find(m => m.userData.uid === uid); }
+function selectPlace(uid){
   if (!V) return;
-  V.sel = id;
-  const it = id && SHOP.find(s => s.id === id);
-  $('placeBar').classList.toggle('hidden', !id);
-  $('tip3d').classList.toggle('hidden', !!id);
-  if (it) $('placeName').textContent = it.ic + ' ' + it.name;
+  V.sel = uid;
+  const inst = uid && save.inst.find(i => i.uid === uid), it = inst && SHOP.find(s => s.id === inst.id);
+  $('placeBar').classList.toggle('hidden', !it);
+  $('tip3d').classList.toggle('hidden', !!it || !!V.viewData);
+  if (it){ $('placeName').textContent = it.ic + ' ' + it.name; $('sellBtn').textContent = '🗑️ Verkaufen (+' + Math.floor(it.price / 2) + ' €)'; }
 }
 function storePos(ob){
-  save.pos = save.pos || {};
-  save.pos[ob.userData.id] = { x:+ob.position.x.toFixed(2), z:+ob.position.z.toFixed(2), r:+ob.rotation.y.toFixed(3) };
+  const inst = save.inst.find(i => i.uid === ob.userData.uid); if (!inst) return;
+  inst.x = +ob.position.x.toFixed(2); inst.z = +ob.position.z.toFixed(2); inst.r = +ob.rotation.y.toFixed(3);
   persist();
+}
+function sellSel(){
+  if (!V || !V.sel) return;
+  const i = save.inst.findIndex(x => x.uid === V.sel); if (i < 0) return;
+  const it = SHOP.find(s => s.id === save.inst[i].id);
+  save.inst.splice(i, 1); save.money += Math.floor(it.price / 2); persist();
+  selectPlace(null); updateMoney(); build3D(); renderShop(); beep(440,.1);
 }
 const _box = window.THREE ? new THREE.Box3() : null;
 function updateRing(t){
@@ -824,28 +885,29 @@ function updateRing(t){
   const s = r * (1 + Math.sin(t * 5) * .04); V.ring.scale.set(s, s, s);
 }
 function rotateSel(){ const ob = V && V.sel && findMovable(V.sel); if (!ob) return; ob.rotation.y += Math.PI / 4; storePos(ob); }
-function resetSel(){ if (!V || !V.sel) return; if (save.pos) delete save.pos[V.sel]; persist(); build3D(); }
+function resetSel(){ if (!V || !V.sel) return; const inst = save.inst.find(i => i.uid === V.sel);
+  if (inst){ delete inst.x; delete inst.z; inst.r = 0; } persist(); build3D(); }
 
 function build3D(){
   if (!V) return;
   if (V.group){ V.scene.remove(V.group); V.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const G = new THREE.Group(); V.group = G; V.anim = []; V.scene.add(G);
   let cur = G;
-  const o = save.owned;
+  const st = V.viewData || save, o = st.owned || {};
   const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness:.75, metalness:0 }, extra || {}));
   const add = (mesh, parent) => { mesh.castShadow = mesh.receiveShadow = true; (parent || cur).add(mesh); return mesh; };
   const box = (w,h,d,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat), parent); m.position.set(x,y,z); return m; };
   const cyl = (rt,rb,h,mat,x,y,z,seg,parent) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20), mat), parent); m.position.set(x,y,z); return m; };
   const sph = (r,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), parent); m.position.set(x,y,z); return m; };
 
-  const wallM = M(save.wall), roofM = M(save.roof, { roughness:.6 }), white = M('#fafafa'), stone = M('#b9b4aa'),
+  const wallM = M(st.wall || WALLS[0]), roofM = M(st.roof || ROOFS[0], { roughness:.6 }), white = M('#fafafa'), stone = M('#b9b4aa'),
         glass = M('#9fd3ff', { roughness:.15, metalness:.3, emissive:'#26506e', emissiveIntensity:.25 }),
         wood = M('#7a4b2a'), dark = M('#2d3748', { roughness:.4 }), green = M('#3f8f3a'), gold = M('#f5b301', { metalness:.6, roughness:.3 });
 
   V.ground.material.color.set(o.snow ? '#e4edf3' : '#6fae4f');
   V.lawn.material.color.set(o.snow ? '#f2f7fb' : '#7cc25a');
   const snowM = M('#f8fbff', { roughness:.9 });
-  const doorM = M(save.door || DOORS[0]);
+  const doorM = M(st.door || DOORS[0]);
   const W = 8, D = 6, floors = (o.floor2 && o.floor3) ? 3 : o.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
   // Haus
   box(W + .5, base, D + .5, stone, 0, base/2, 0);
@@ -917,7 +979,7 @@ function build3D(){
     box(3.1, 2.25, .08, M('#c3c8cf', { metalness:.3 }), gx, 1.15, 3.04);
     for (let i = 1; i < 6; i++) box(3.1, .04, .1, M('#9aa3ad'), gx, .05 + i * .38, 3.06);
   }
-  if (o.garage || o.car) box(3.4, .04, 8, M('#a7a29a', { roughness:.95 }), gx, .03, 7);
+  if (o.garage || countOf(st, 'car')) box(3.4, .04, 8, M('#a7a29a', { roughness:.95 }), gx, .03, 7);
   // Weg zur Tür
   box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), 0, .03, D/2 + 4.9);
 
@@ -983,13 +1045,16 @@ function build3D(){
   // ---------- verschiebbare Objekte ----------
   V.movables = [];
   const item = (id, dx, dz, fn) => {
-    if (!o[id]) return;
-    const p = (save.pos && save.pos[id]) || { x:dx, z:dz, r:0 };
-    const outer = new THREE.Group(); outer.position.set(p.x, 0, p.z); outer.rotation.y = p.r || 0;
-    outer.userData = { id, dx, dz };
-    const inner = new THREE.Group(); inner.position.set(-dx, 0, -dz); outer.add(inner); G.add(outer);
-    const prev = cur; cur = inner; fn(); cur = prev;
-    V.movables.push(outer);
+    (st.inst || []).filter(i => i.id === id).forEach((inst, k) => {
+      // weitere Exemplare stehen zuerst etwas daneben
+      const px = inst.x != null ? inst.x : Math.max(-12.5, Math.min(12.5, dx + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.2));
+      const pz = inst.z != null ? inst.z : dz;
+      const outer = new THREE.Group(); outer.position.set(px, 0, pz); outer.rotation.y = inst.r || 0;
+      outer.userData = { uid: inst.uid, id, dx, dz };
+      const inner = new THREE.Group(); inner.position.set(-dx, 0, -dz); outer.add(inner); G.add(outer);
+      const prev = cur; cur = inner; fn(); cur = prev;
+      V.movables.push(outer);
+    });
   };
 
   item('tree', -10, 1, () => {
@@ -1236,6 +1301,7 @@ document.querySelectorAll('[data-tags]').forEach(el => {
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('nextBtn').onclick = () => {
   closeVilla();
+  if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
   sIdx++; loadSentence();
 };
@@ -1248,11 +1314,104 @@ $('villaBtn').onclick = () => {
 $('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
 $('rotBtn').onclick = rotateSel;
 $('resetPosBtn').onclick = resetSel;
+$('sellBtn').onclick = sellSel;
 $('donePlace').onclick = () => selectPlace(null);
 $('resetBtn').onclick = () => {
   if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
-  save = { money:0, owned:{}, pos:{}, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:save.lang, showTrans:save.showTrans }; persist(); updateMoney();
+  save = { money:0, owned:{}, inst:[], nextUid:1, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:save.lang, showTrans:save.showTrans, profile:save.profile }; persist(); updateMoney();
 };
+/* ================= Klasse: Villen teilen (Supabase) ================= */
+let sb = null, sbReady = null, syncTimer = null;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const cloudOn = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+function cloud(){
+  if (!cloudOn()) return Promise.reject(new Error('aus'));
+  if (!sbReady){
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sbReady = (async () => {
+      const { data } = await sb.auth.getSession();
+      if (!data.session){ const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
+      return sb;
+    })();
+    sbReady.catch(() => { sbReady = null; });
+  }
+  return sbReady;
+}
+function villaData(){ return { owned:save.owned, inst:save.inst, wall:save.wall, roof:save.roof, door:save.door }; }
+async function uploadVilla(){
+  if (!save.profile || !cloudOn()) return;
+  try {
+    const c = await cloud();
+    const { error } = await c.from('villas').upsert({ name:save.profile.name, class_code:save.profile.cls,
+      money:save.money, data:villaData(), updated_at:new Date().toISOString() }, { onConflict:'user_id' });
+    if (error) console.warn('Upload', error.message);
+  } catch(e){ console.warn('Upload', e.message); }
+}
+// nach jeder Änderung kurz warten, dann hochladen
+const _persist = persist;
+persist = function(){ _persist(); if (save.profile && cloudOn()){ clearTimeout(syncTimer); syncTimer = setTimeout(uploadVilla, 2500); } };
+
+async function openClass(){
+  $('classOv').classList.remove('hidden');
+  const body = $('classBody');
+  if (!cloudOn()){
+    body.innerHTML = `<div class="msg">Die Klassen-Funktion ist noch nicht eingerichtet. Die Lehrkraft muss ein Supabase-Projekt anlegen und die Zugangsdaten oben in der Datei eintragen (siehe <b>supabase-setup.sql</b> im Repository).</div>`;
+    return;
+  }
+  if (!save.profile){
+    body.innerHTML = `<p>Mach mit und zeig deine Villa der Klasse! Du siehst dann auch die Villen der anderen.</p>
+      <div class="cform">
+        <label>Dein Spielname <small>(nur Vorname oder Spitzname)</small><br><input id="pName" maxlength="20" autocomplete="off"></label>
+        <label>Klassencode <small>(bekommst du von deiner Lehrkraft)</small><br><input id="pCls" maxlength="30" autocomplete="off"></label>
+        <button class="big" id="pJoin">Mitmachen</button>
+        <div id="pErr" style="color:#c53030;font-weight:700"></div>
+      </div>`;
+    $('pJoin').onclick = async () => {
+      const name = $('pName').value.trim(), cls = $('pCls').value.trim().toLowerCase();
+      if (!name || !cls){ $('pErr').textContent = 'Bitte Namen und Klassencode eingeben.'; return; }
+      save.profile = { name, cls }; _persist();
+      $('pErr').textContent = 'Verbinde …';
+      try { await cloud(); await uploadVilla(); openClass(); }
+      catch(e){ $('pErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
+    };
+    return;
+  }
+  body.innerHTML = `<p>Du bist <b>${esc(save.profile.name)}</b> in der Klasse <b>${esc(save.profile.cls)}</b>.
+    <button id="pRefresh" style="margin-left:.4rem">🔄 Aktualisieren</button>
+    <button id="pChange" style="border:0;background:none;text-decoration:underline">ändern</button></p><div id="vList">Lade Villen …</div>`;
+  $('pRefresh').onclick = openClass;
+  $('pChange').onclick = () => { delete save.profile; _persist(); openClass(); };
+  try {
+    const c = await cloud();
+    await uploadVilla();
+    const { data:{ user } } = await c.auth.getUser();
+    const { data, error } = await c.from('villas').select('user_id,name,money,data,updated_at')
+      .eq('class_code', save.profile.cls).order('updated_at', { ascending:false }).limit(80);
+    if (error) throw error;
+    const list = $('vList');
+    if (!data.length){ list.textContent = 'Noch keine Villen in dieser Klasse.'; return; }
+    list.innerHTML = '<div class="vgrid"></div>';
+    for (const v of data){
+      const d = v.data || {}, n = Object.values(d.owned || {}).filter(Boolean).length + (d.inst || []).length;
+      const card = document.createElement('div'); card.className = 'vcard' + (user && v.user_id === user.id ? ' me' : '');
+      card.innerHTML = `<b>🏡 ${esc(v.name)}${user && v.user_id === user.id ? ' (du)' : ''}</b>
+        <small>${n} Dinge gekauft · 💰 ${v.money} €</small><button class="big" style="font-size:.95rem;padding:.35rem .8rem;margin-top:.3rem">Ansehen</button>`;
+      card.querySelector('button').onclick = () => {
+        $('classOv').classList.add('hidden');
+        $('villaTitle').textContent = 'Villa von ' + v.name + ' 🏡';
+        $('villaSub').textContent = 'Ziehe am Bild, um die Villa zu drehen.';
+        $('nextBtn').textContent = 'Zurück zur Klasse ➜'; $('nextBtn').dataset.mode = 'other';
+        openVilla(Object.assign({ owned:{}, inst:[] }, d));
+      };
+      list.firstChild.appendChild(card);
+    }
+  } catch(e){
+    $('vList').innerHTML = `<div class="msg">Verbindung klappt nicht: ${esc(e.message)}</div>`;
+  }
+}
+$('classBtn').onclick = openClass;
+$('classClose').onclick = () => $('classOv').classList.add('hidden');
+
 updateMoney(); applyTransSetting();
 </script>
 </body>
