@@ -46,15 +46,17 @@
   .pair{display:inline-flex;gap:.35rem;align-items:baseline;background:#fff;border-radius:10px;padding:.15rem .5rem;font-size:1.1rem}
 
   #fields{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-  .field{border-radius:18px;padding:.7rem .8rem;min-height:9.5rem;border:4px dashed;background:#fff;display:flex;flex-direction:column;
-    transition:transform .15s, background .2s;position:relative}
-  .field h3{margin:0;font-size:1.25rem;display:flex;justify-content:space-between;align-items:baseline;gap:.3rem;flex-wrap:wrap}
+  .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:9.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
+    transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
+  .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
+  .field h3 span{min-width:0;overflow-wrap:anywhere}
   .field h3 small{font-size:.8rem;opacity:.75;font-weight:700}
-  .field .expl{font-size:.92rem;line-height:1.3;margin:.35rem 0;overflow:hidden;max-height:7rem;transition:max-height .5s, opacity .5s, margin .5s}
-  .field .expl.gone{max-height:0;opacity:0;margin:0}
+  .field .expl{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s, opacity .5s, margin .5s;margin:.35rem 0;opacity:1}
+  .field .expl > div{overflow:hidden;min-height:0;font-size:.92rem;line-height:1.3}
+  .field .expl.gone{grid-template-rows:0fr;opacity:0;margin:0}
   .field .stars{position:absolute;right:.6rem;bottom:.4rem;font-size:.8rem;opacity:.75}
   .field .got{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:auto;padding-top:.3rem}
-  .field .got span{font-size:.95rem;font-weight:700;color:#fff;border-radius:8px;padding:.1rem .45rem}
+  .field .got span{max-width:100%;overflow-wrap:anywhere;font-size:.95rem;font-weight:700;color:#fff;border-radius:8px;padding:.1rem .45rem}
   .field.over{transform:scale(1.04)}
   .field.ok{animation:ok .5s}
   .field.bad{animation:bad .45s}
@@ -400,8 +402,8 @@ function buildFields(){
     const d = document.createElement('div');
     d.className = 'field'; d.dataset.type = t;
     d.style.borderColor = T.color; d.style.background = T.color + '0d';
-    d.innerHTML = `<h3 style="color:${T.color}">${T.name} <small>${T.alt}</small></h3>
-                   <div class="expl">${T.info}</div><div class="got"></div><div class="stars"></div>`;
+    d.innerHTML = `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
+                   <div class="expl"><div>${T.info}</div></div><div class="got"></div><div class="stars"></div>`;
     d.addEventListener('click', () => { if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
     f.appendChild(d);
   }
