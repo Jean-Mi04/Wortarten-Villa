@@ -139,7 +139,7 @@
   <button class="hbtn" id="transBtn">🌍 Übersetzung: an</button>
   <select id="langSel" aria-label="Sprache für Übersetzung"></select>
   <button class="hbtn" id="villaBtn">Meine Villa</button>
-  <button class="hbtn" id="classBtn">👥 Klasse</button>
+  <button class="hbtn" id="classBtn">👥 Anmelden</button>
   <button class="hbtn" id="menuBtn">Menü</button>
 </header>
 
@@ -175,7 +175,7 @@
 <div class="overlay hidden" id="classOv">
   <div class="panel" style="max-width:900px">
     <div class="row" style="justify-content:space-between">
-      <h2>👥 Villen der Klasse</h2>
+      <h2>👥 Meine Klasse</h2>
       <button class="big" id="classClose" style="font-size:1rem;padding:.4rem .9rem">Schließen</button>
     </div>
     <div id="classBody"></div>
@@ -1320,81 +1320,94 @@ $('resetBtn').onclick = () => {
   if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
   save = { money:0, owned:{}, inst:[], nextUid:1, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:save.lang, showTrans:save.showTrans, profile:save.profile }; persist(); updateMoney();
 };
-/* ================= Klasse: Villen teilen (Supabase) ================= */
-let sb = null, sbReady = null, syncTimer = null;
+/* ================= Klasse: Villen teilen (Supabase, mit Anmelde-Codes) ================= */
+let sb = null, syncTimer = null;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const cloudOn = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 function cloud(){
-  if (!cloudOn()) return Promise.reject(new Error('aus'));
-  if (!sbReady){
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    sbReady = (async () => {
-      const { data } = await sb.auth.getSession();
-      if (!data.session){ const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
-      return sb;
-    })();
-    sbReady.catch(() => { sbReady = null; });
-  }
-  return sbReady;
+  if (!cloudOn()) throw new Error('nicht eingerichtet');
+  if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ persistSession:false } });
+  return sb;
 }
-function villaData(){ return { owned:save.owned, inst:save.inst, wall:save.wall, roof:save.roof, door:save.door }; }
+function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door }; }
 async function uploadVilla(){
   if (!save.profile || !cloudOn()) return;
   try {
-    const c = await cloud();
-    const { error } = await c.from('villas').upsert({ name:save.profile.name, class_code:save.profile.cls,
-      money:save.money, data:villaData(), updated_at:new Date().toISOString() }, { onConflict:'user_id' });
-    if (error) console.warn('Upload', error.message);
-  } catch(e){ console.warn('Upload', e.message); }
+    const { error } = await cloud().rpc('villa_save', { p_code:save.profile.code, p_money:save.money, p_data:villaData() });
+    if (error) console.warn('Speichern', error.message);
+  } catch(e){ console.warn('Speichern', e.message); }
 }
 // nach jeder Änderung kurz warten, dann hochladen
 const _persist = persist;
-persist = function(){ _persist(); if (save.profile && cloudOn()){ clearTimeout(syncTimer); syncTimer = setTimeout(uploadVilla, 2500); } };
+persist = function(){ _persist(); if (save.profile && cloudOn()){ clearTimeout(syncTimer); syncTimer = setTimeout(uploadVilla, 2000); } };
+function applyServerVilla(money, d){
+  save.money = money || 0;
+  save.owned = d.owned || {}; save.inst = d.inst || []; save.nextUid = d.nextUid || (save.inst.reduce((m, i) => Math.max(m, i.uid), 0) + 1);
+  save.wall = d.wall || WALLS[0]; save.roof = d.roof || ROOFS[0]; save.door = d.door || DOORS[0];
+}
+function freshVilla(){ save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
+function updateLoginLabel(){ $('classBtn').textContent = save.profile ? '👤 ' + save.profile.name : '👥 Anmelden'; }
+
+function showLogin(msg){
+  $('classBody').innerHTML = `<p>Melde dich mit deinem <b>Anmelde-Code</b> an. Den bekommst du von deiner Lehrkraft.
+    Dann wird deine Villa gespeichert, du kannst auf jedem Gerät weiterspielen und die Villen deiner Klasse ansehen.</p>
+    <div class="cform">
+      <input id="pCode" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="z. B. TIGER-4821" style="font-size:1.4rem;letter-spacing:.08em;text-transform:uppercase">
+      <button class="big" id="pJoin">Anmelden</button>
+      <div id="pErr" style="color:#c53030;font-weight:700">${msg || ''}</div>
+    </div>`;
+  const go = async () => {
+    const code = $('pCode').value.trim().toUpperCase();
+    if (!code){ $('pErr').textContent = 'Bitte gib deinen Code ein.'; return; }
+    $('pErr').textContent = 'Prüfe Code …';
+    try {
+      const { data, error } = await cloud().rpc('villa_login', { p_code:code });
+      if (error) throw error;
+      if (!data || !data.length){ $('pErr').textContent = 'Diesen Code gibt es nicht. Prüfe die Schreibweise.'; return; }
+      const row = data[0];
+      if (row.data){ applyServerVilla(row.money, row.data); }
+      else if (save.money > 0 || save.inst.length || Object.keys(save.owned).length){
+        if (!confirm(`Willkommen, ${row.name}! Auf diesem Gerät gibt es schon einen Spielstand (${save.money} €). Soll das deine Villa werden?\n\nOK = übernehmen · Abbrechen = neu anfangen`)) freshVilla();
+      }
+      save.profile = { code, name:row.name, cls:row.class_code };
+      _persist(); await uploadVilla();
+      updateMoney(); updateLoginLabel(); openClass();
+    } catch(e){ $('pErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
+  };
+  $('pJoin').onclick = go;
+  $('pCode').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => $('pCode').focus(), 50);
+}
 
 async function openClass(){
   $('classOv').classList.remove('hidden');
   const body = $('classBody');
   if (!cloudOn()){
-    body.innerHTML = `<div class="msg">Die Klassen-Funktion ist noch nicht eingerichtet. Die Lehrkraft muss ein Supabase-Projekt anlegen und die Zugangsdaten oben in der Datei eintragen (siehe <b>supabase-setup.sql</b> im Repository).</div>`;
+    body.innerHTML = `<div class="msg">Die Klassen-Funktion ist noch nicht eingerichtet.</div>`;
     return;
   }
-  if (!save.profile){
-    body.innerHTML = `<p>Mach mit und zeig deine Villa der Klasse! Du siehst dann auch die Villen der anderen.</p>
-      <div class="cform">
-        <label>Dein Spielname <small>(nur Vorname oder Spitzname)</small><br><input id="pName" maxlength="20" autocomplete="off"></label>
-        <label>Klassencode <small>(bekommst du von deiner Lehrkraft)</small><br><input id="pCls" maxlength="30" autocomplete="off"></label>
-        <button class="big" id="pJoin">Mitmachen</button>
-        <div id="pErr" style="color:#c53030;font-weight:700"></div>
-      </div>`;
-    $('pJoin').onclick = async () => {
-      const name = $('pName').value.trim(), cls = $('pCls').value.trim().toLowerCase();
-      if (!name || !cls){ $('pErr').textContent = 'Bitte Namen und Klassencode eingeben.'; return; }
-      save.profile = { name, cls }; _persist();
-      $('pErr').textContent = 'Verbinde …';
-      try { await cloud(); await uploadVilla(); openClass(); }
-      catch(e){ $('pErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
-    };
-    return;
-  }
-  body.innerHTML = `<p>Du bist <b>${esc(save.profile.name)}</b> in der Klasse <b>${esc(save.profile.cls)}</b>.
+  if (!save.profile){ showLogin(); return; }
+  body.innerHTML = `<p>Angemeldet als <b>${esc(save.profile.name)}</b> (Klasse ${esc(save.profile.cls)}).
     <button id="pRefresh" style="margin-left:.4rem">🔄 Aktualisieren</button>
-    <button id="pChange" style="border:0;background:none;text-decoration:underline">ändern</button></p><div id="vList">Lade Villen …</div>`;
+    <button id="pLogout" style="margin-left:.2rem">Abmelden</button></p>
+    <p class="hint" style="font-size:.85rem;opacity:.7">Auf einem geteilten iPad bitte nach dem Spielen abmelden.</p>
+    <div id="vList">Lade Villen …</div>`;
   $('pRefresh').onclick = openClass;
-  $('pChange').onclick = () => { delete save.profile; _persist(); openClass(); };
+  $('pLogout').onclick = async () => {
+    clearTimeout(syncTimer); await uploadVilla();
+    delete save.profile; freshVilla(); _persist(); updateMoney(); updateLoginLabel(); showLogin('Du bist abgemeldet.');
+  };
   try {
-    const c = await cloud();
     await uploadVilla();
-    const { data:{ user } } = await c.auth.getUser();
-    const { data, error } = await c.from('villas').select('user_id,name,money,data,updated_at')
-      .eq('class_code', save.profile.cls).order('updated_at', { ascending:false }).limit(80);
+    const { data, error } = await cloud().rpc('villa_list', { p_code:save.profile.code });
     if (error) throw error;
     const list = $('vList');
     if (!data.length){ list.textContent = 'Noch keine Villen in dieser Klasse.'; return; }
     list.innerHTML = '<div class="vgrid"></div>';
     for (const v of data){
       const d = v.data || {}, n = Object.values(d.owned || {}).filter(Boolean).length + (d.inst || []).length;
-      const card = document.createElement('div'); card.className = 'vcard' + (user && v.user_id === user.id ? ' me' : '');
-      card.innerHTML = `<b>🏡 ${esc(v.name)}${user && v.user_id === user.id ? ' (du)' : ''}</b>
+      const card = document.createElement('div'); card.className = 'vcard' + (v.is_me ? ' me' : '');
+      card.innerHTML = `<b>🏡 ${esc(v.name)}${v.is_me ? ' (du)' : ''}</b>
         <small>${n} Dinge gekauft · 💰 ${v.money} €</small><button class="big" style="font-size:.95rem;padding:.35rem .8rem;margin-top:.3rem">Ansehen</button>`;
       card.querySelector('button').onclick = () => {
         $('classOv').classList.add('hidden');
@@ -1411,6 +1424,7 @@ async function openClass(){
 }
 $('classBtn').onclick = openClass;
 $('classClose').onclick = () => $('classOv').classList.add('hidden');
+updateLoginLabel();
 
 updateMoney(); applyTransSetting();
 </script>

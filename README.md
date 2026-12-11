@@ -4,17 +4,11 @@ Lern-App zu Wortarten und Satzgliedern (5 Stufen). Für richtige Zuordnungen gib
 
 Spielen: https://jean-mi04.github.io/Wortarten-Villa/
 
-## Klassen-Funktion einrichten (Villen der anderen ansehen)
+## Klassen-Funktion (Anmelde-Codes)
 
-1. Auf https://supabase.com kostenlos ein Projekt anlegen.
-2. **SQL Editor** → New query → Inhalt von `supabase-setup.sql` einfügen → **Run**.
-3. **Authentication → Sign In / Providers** → „Allow anonymous sign-ins“ einschalten.
-4. **Project Settings → API**: „Project URL“ und den „anon public“ Key kopieren.
-5. In `index.html` ganz oben bei `SUPABASE_URL` und `SUPABASE_ANON_KEY` eintragen.
+Jedes Kind bekommt von der Lehrkraft einen Anmelde-Code (z. B. `TIGER-4821`). Damit wird die Villa online gespeichert, man kann auf jedem Gerät weiterspielen und sieht die Villen der eigenen Klasse.
 
-Die SuS tippen dann auf **👥 Klasse**, geben einen Spielnamen (nur Vorname oder Spitzname) und den Klassencode ein, den die Lehrkraft vorgibt (z. B. `5b-sonne`). Jede/r sieht die Villen aller Mitspielenden mit demselben Klassencode. Jede/r kann nur die eigene Villa ändern.
-
-Einträge löschen: Supabase → **Table Editor → villas**.
+Codes verwalten: Supabase → **Table Editor → villa_codes** (Spalten: code, name, class_code). Villen: Tabelle **villas**.
 
 ## Anpassen
 
