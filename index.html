@@ -49,7 +49,7 @@
   .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:9.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
     transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
   .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
-  .field h3 span{min-width:0;overflow-wrap:anywhere}
+  .field h3 span{min-width:0;overflow-wrap:break-word}
   .field h3 small{font-size:.8rem;opacity:.75;font-weight:700}
   .field .expl{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s, opacity .5s, margin .5s;margin:.35rem 0;opacity:1}
   .field .expl > div{overflow:hidden;min-height:0;font-size:.92rem;line-height:1.3}
@@ -91,6 +91,13 @@
   #view3d{position:sticky;top:0;border-radius:16px;overflow:hidden;background:#9fd4ff;aspect-ratio:4/3;touch-action:none}
   #villaCanvas{width:100%;height:100%;display:block;cursor:grab}
   #view3d .tip{position:absolute;left:.6rem;bottom:.5rem;background:rgba(255,255,255,.8);border-radius:99px;padding:.15rem .6rem;font-size:.8rem;font-weight:600}
+  #placeBar{position:absolute;left:.5rem;right:.5rem;top:.5rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;
+    background:rgba(255,255,255,.92);border-radius:14px;padding:.4rem .6rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  #placeBar b{flex:1;min-width:6rem}
+  #placeBar .ptip{font-size:.8rem;opacity:.7}
+  #placeBar button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:.25rem .6rem;font-weight:700}
+  #placeBar button.go{background:var(--gold)}
+  .item button.place{background:#fff}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
   .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
   .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
@@ -143,6 +150,7 @@
       <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
+      <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
     <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
   </div>
@@ -158,7 +166,14 @@
     <div id="villaWrap">
       <div id="view3d">
         <canvas id="villaCanvas"></canvas>
-        <div class="tip">👆 Ziehen zum Drehen</div>
+        <div class="tip" id="tip3d">👆 Ziehen = Villa drehen · Objekt antippen = verschieben</div>
+        <div id="placeBar" class="hidden">
+          <b id="placeName"></b>
+          <span class="ptip">Mit dem Finger verschieben</span>
+          <button id="rotBtn">↻ Drehen</button>
+          <button id="resetPosBtn">↺ Alter Platz</button>
+          <button id="donePlace" class="go">✓ Fertig</button>
+        </div>
         <div id="no3d" class="hidden">Für die 3D-Villa braucht das Gerät beim ersten Öffnen Internet.</div>
       </div>
       <div>
@@ -197,15 +212,22 @@ const TYPES = {
           info:'Wer oder was tut etwas? Beispiel: (Wer?) Der Hund schläft.' },
   P:    { name:'Prädikat',    alt:'Was tut …?',     color:'#c53030', is:'das Prädikat',    isnt:'nicht das Prädikat',
           info:'Das Verb im Satz. Es sagt, was jemand tut oder was passiert.' },
-  AO:   { name:'Akkusativobjekt', alt:'Wen oder was?', color:'#2f855a', is:'das Akkusativobjekt', isnt:'nicht das Akkusativobjekt',
+  AO:   { name:'Akkusativ\u00ADobjekt', alt:'Wen oder was?', color:'#2f855a', is:'das Akkusativobjekt', isnt:'nicht das Akkusativobjekt',
           info:'Frage: Wen oder was …? Beispiel: Er liest (was?) ein Buch.' },
   DO:   { name:'Dativobjekt', alt:'Wem?',           color:'#805ad5', is:'das Dativobjekt', isnt:'nicht das Dativobjekt',
           info:'Frage: Wem …? Beispiel: Sie hilft (wem?) dem Kind.' },
   ADV:  { name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#dd6b20', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
-          info:'Adverbiale Bestimmung: sagt, wo, wann, wie oder womit etwas passiert.' }
+          info:'Adverbiale Bestimmung: sagt, wo, wann, wie oder womit etwas passiert.' },
+  // Stufe 5: Adverbiale genauer
+  ADVO: { name:'Adverbiale des Ortes', alt:'Wo? Wohin?', color:'#dd6b20', is:'eine adverbiale Bestimmung des Ortes', isnt:'keine adverbiale Bestimmung des Ortes',
+          info:'Sagt, wo etwas passiert oder wohin es geht. Beispiel: Der Hund schläft (wo?) unter dem Tisch.' },
+  ADVZ: { name:'Adverbiale der Zeit', alt:'Wann? Wie lange?', color:'#b7791f', is:'eine adverbiale Bestimmung der Zeit', isnt:'keine adverbiale Bestimmung der Zeit',
+          info:'Sagt, wann etwas passiert. Beispiel: Ich trinke (wann?) nach dem Sport Wasser.' },
+  ADVA: { name:'Adverbiale der Art und Weise', alt:'Wie? Womit?', color:'#b83280', is:'eine adverbiale Bestimmung der Art und Weise', isnt:'keine adverbiale Bestimmung der Art und Weise',
+          info:'Sagt, wie oder womit etwas passiert. Beispiel: Er schneidet (womit?) mit einem Messer.' }
 };
-const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'] };
-const PAY = { 1:10, 2:15, 3:20, 4:25 };
+const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'], 5:['S','P','AO','DO','ADVO','ADVZ','ADVA'] };
+const PAY = { 1:10, 2:15, 3:20, 4:25, 5:30 };
 const HIDE_AFTER = 3;   // nach 3 richtigen Zuordnungen in Folge verschwindet die Erklärung
 
 const LANGS = {
@@ -257,26 +279,52 @@ const SENTENCES = [
   [['Er','PRO','he','هو','он'],['liest','V','reads','يقرأ','читает'],['ein','ART'],
    ['spannendes','A','exciting','مشوّق','интересный'],['Buch','N','book','كتاب','книга'],'.'],
   [['Die','ART'],['Verkäuferin','N','shop assistant','بائعة','продавщица'],['gibt','V','gives','تعطي','даёт'],
-   ['uns','PRO','us','لنا','нам'],['frisches','A','fresh','طازج','свежий'],['Obst','N','fruit','فاكهة','фрукты'],'.']
+   ['uns','PRO','us','لنا','нам'],['frisches','A','fresh','طازج','свежий'],['Obst','N','fruit','فاكهة','фрукты'],'.'],
+  [['Die','ART'],['Kinder','N','children','أطفال','дети'],['essen','V','eat','يأكلون','едят'],['in','PRAE','in','في','на'],['der','ART'],
+   ['Pause','N','break','استراحة','перемена'],['einen','ART'],['Apfel','N','apple','تفاحة','яблоко'],'.'],
+  [['Der','ART'],['Maler','N','painter','دهّان','маляр'],['streicht','V','paints','يدهن','красит'],['die','ART'],['Wand','N','wall','جدار','стена'],
+   ['mit','PRAE','with','بـ','с'],['einem','ART'],['Pinsel','N','brush','فرشاة','кисть'],'.'],
+  [['Die','ART'],['Schüler','N','students','طلاب','ученики'],['lesen','V','read','يقرؤون','читают'],['nach','PRAE','after','بعد','после'],['dem','ART'],
+   ['Unterricht','N','lessons','الدروس','уроки'],['spannende','A','exciting','مشوّقة','интересные'],['Bücher','N','books','كتب','книги'],'.'],
+  [['Der','ART'],['Bauer','N','farmer','مزارع','фермер'],['arbeitet','V','works','يعمل','работает'],['mit','PRAE','with','بـ','с'],
+   ['großer','A','great','كبير','большой'],['Freude','N','joy','فرح','радость'],['auf','PRAE','on','في','на'],['dem','ART'],['Feld','N','field','حقل','поле'],'.'],
+  [['Die','ART'],['Pilotin','N','pilot','طيّارة','пилот'],['fliegt','V','flies','تطير','летит'],['in','PRAE','in','في','в'],['der','ART'],
+   ['Nacht','N','night','ليل','ночь'],['über','PRAE','over','فوق','над'],['das','ART'],['Meer','N','sea','بحر','море'],'.'],
+  [['Der','ART'],['Postbote','N','postman','ساعي البريد','почтальон'],['bringt','V','brings','يُحضر','приносит'],['uns','PRO','us','لنا','нам'],
+   ['vor','PRAE','before','قبل','перед'],['dem','ART'],['Mittagessen','N','lunch','غداء','обед'],['ein','ART'],['Paket','N','parcel','طرد','посылка'],'.'],
+  [['Die','ART'],['Sportlerin','N','athlete','رياضية','спортсменка'],['läuft','V','runs','تجري','бежит'],['mit','PRAE','with','بـ','с'],
+   ['schnellen','A','quick','سريعة','быстрый'],['Schritten','N','steps','خطوات','шаги'],['durch','PRAE','through','عبر','через'],['den','ART'],
+   ['Park','N','park','حديقة','парк'],'.'],
+  [['Ich','PRO','I','أنا','я'],['schreibe','V','write','أكتب','пишу'],['nach','PRAE','after','بعد','после'],['dem','ART'],
+   ['Frühstück','N','breakfast','فطور','завтрак'],['einen','ART'],['Brief','N','letter','رسالة','письмо'],'.']
 ];
 
-// Stufe 4: Satzglieder je Satz (Nummer des Satzes oben, ab 0) – [Satzglied, Anzahl Wörter]
+// Stufe 4 + 5: Satzglieder je Satz (Nummer des Satzes oben, ab 0) – [Satzglied, Anzahl Wörter]
+// ADVO = Adverbiale des Ortes, ADVZ = der Zeit, ADVA = der Art und Weise (in Stufe 4 alle zusammen „Adverbiale“)
 const SATZGLIEDER = {
   0:[['S',2],['P',1],['AO',2]],
   1:[['S',2],['P',1],['DO',3]],
-  3:[['S',2],['P',1],['ADV',3]],
+  3:[['S',2],['P',1],['ADVO',3]],
   4:[['S',1],['P',1],['AO',3]],
   5:[['S',1],['P',1],['AO',3]],
-  6:[['S',2],['P',1],['ADV',3]],
+  6:[['S',2],['P',1],['ADVO',3]],
   7:[['S',1],['P',1],['AO',3]],
   8:[['S',2],['P',1],['AO',4]],
-  10:[['S',1],['P',1],['ADV',4]],
-  11:[['S',2],['P',1],['ADV',4]],
-  13:[['S',2],['P',1],['AO',2],['ADV',3]],
-  14:[['S',1],['P',1],['AO',2],['ADV',3]],
-  15:[['S',2],['P',1],['ADV',3]],
+  10:[['S',1],['P',1],['ADVO',4]],
+  11:[['S',2],['P',1],['ADVO',4]],
+  13:[['S',2],['P',1],['AO',2],['ADVA',3]],
+  14:[['S',1],['P',1],['AO',2],['ADVZ',3]],
+  15:[['S',2],['P',1],['ADVO',3]],
   16:[['S',1],['P',1],['AO',3]],
-  17:[['S',2],['P',1],['DO',1],['AO',2]]
+  17:[['S',2],['P',1],['DO',1],['AO',2]],
+  18:[['S',2],['P',1],['ADVZ',3],['AO',2]],
+  19:[['S',2],['P',1],['AO',2],['ADVA',3]],
+  20:[['S',2],['P',1],['ADVZ',3],['AO',2]],
+  21:[['S',2],['P',1],['ADVA',3],['ADVO',3]],
+  22:[['S',2],['P',1],['ADVZ',3],['ADVO',3]],
+  23:[['S',2],['P',1],['DO',1],['ADVZ',3],['AO',2]],
+  24:[['S',2],['P',1],['ADVA',3],['ADVO',3]],
+  25:[['S',1],['P',1],['ADVZ',3],['AO',2]]
 };
 
 const DEF_ART = ['der','die','das','dem','den','des'];
@@ -290,7 +338,9 @@ const CATS = [
   { id:'colors', label:'🎨 Farben' },
   { id:'build',  label:'🏗️ Bauen' },
   { id:'garden', label:'🌳 Garten' },
-  { id:'extras', label:'🐾 Tiere & Fahrzeuge' }
+  { id:'fun',    label:'⚽ Freizeit' },
+  { id:'extras', label:'🐾 Tiere & Fahrzeuge' },
+  { id:'winter', label:'❄️ Winter' }
 ];
 const SHOP = [
   { cat:'build',  id:'floor2',   ic:'🏢', name:'Zweites Stockwerk', price:150 },
@@ -299,27 +349,52 @@ const SHOP = [
   { cat:'build',  id:'tower',    ic:'🏰', name:'Turm',              price:220 },
   { cat:'build',  id:'solar',    ic:'☀️', name:'Solaranlage',       price:120 },
   { cat:'build',  id:'garage',   ic:'🅿️', name:'Garage',            price:140 },
+  { cat:'build',  id:'floor3',   ic:'🏙️', name:'Drittes Stockwerk', price:250, needs:'floor2' },
+  { cat:'build',  id:'deck',     ic:'🪵', name:'Holzterrasse',      price:90 },
+  { cat:'build',  id:'wgarden',  ic:'🌿', name:'Wintergarten',      price:160 },
   { cat:'garden', id:'flowers',  ic:'🌷', name:'Blumenbeete',       price:30 },
   { cat:'garden', id:'fence',    ic:'🪵', name:'Gartenzaun',        price:50 },
   { cat:'garden', id:'lamps',    ic:'🏮', name:'Laternen',          price:45 },
   { cat:'garden', id:'tree',     ic:'🌳', name:'Großer Baum',       price:40 },
   { cat:'garden', id:'palms',    ic:'🌴', name:'Palmen',            price:70 },
-  { cat:'garden', id:'tramp',    ic:'🤸', name:'Trampolin',         price:90 },
   { cat:'garden', id:'fountain', ic:'⛲', name:'Springbrunnen',     price:120 },
   { cat:'garden', id:'pool',     ic:'🏊', name:'Swimmingpool',      price:200 },
+  { cat:'garden', id:'hedge',    ic:'🌲', name:'Hecke',             price:40 },
+  { cat:'garden', id:'veggies',  ic:'🥕', name:'Gemüsebeet',        price:35 },
+  { cat:'garden', id:'pond',     ic:'🦆', name:'Teich mit Enten',   price:150 },
+  { cat:'garden', id:'shed',     ic:'🛖', name:'Gartenhaus',        price:110 },
+  { cat:'fun',    id:'tramp',    ic:'🤸', name:'Trampolin',         price:90 },
+  { cat:'fun',    id:'soccer',   ic:'⚽', name:'Fußballtor',        price:60 },
+  { cat:'fun',    id:'basket',   ic:'🏀', name:'Basketballkorb',    price:70 },
+  { cat:'fun',    id:'swing',    ic:'🎢', name:'Schaukel',          price:80 },
+  { cat:'fun',    id:'pingpong', ic:'🏓', name:'Tischtennisplatte', price:75 },
+  { cat:'fun',    id:'sandbox',  ic:'🏖️', name:'Sandkasten',        price:35 },
+  { cat:'fun',    id:'grill',    ic:'🍖', name:'Grill',             price:45 },
   { cat:'extras', id:'cat',      ic:'🐈', name:'Katze',             price:60 },
   { cat:'extras', id:'dog',      ic:'🐕', name:'Hund',              price:80 },
   { cat:'extras', id:'car',      ic:'🚗', name:'Auto',              price:150 },
   { cat:'extras', id:'sports',   ic:'🏎️', name:'Sportwagen',        price:320 },
-  { cat:'extras', id:'heli',     ic:'🚁', name:'Hubschrauber',      price:500 }
+  { cat:'extras', id:'heli',     ic:'🚁', name:'Hubschrauber',      price:500 },
+  { cat:'extras', id:'chickens', ic:'🐔', name:'Hühner',            price:70 },
+  { cat:'extras', id:'horse',    ic:'🐎', name:'Pferd',             price:260 },
+  { cat:'extras', id:'bike',     ic:'🚲', name:'Fahrrad',           price:50 },
+  { cat:'extras', id:'moto',     ic:'🏍️', name:'Motorrad',          price:220 },
+  { cat:'winter', id:'snowman',  ic:'⛄', name:'Schneemann',        price:25 },
+  { cat:'winter', id:'xmastree', ic:'🎄', name:'Weihnachtsbaum',    price:60 },
+  { cat:'winter', id:'lights',   ic:'✨', name:'Lichterkette am Dach', price:55 },
+  { cat:'winter', id:'snow',     ic:'❄️', name:'Schnee überall',    price:80 }
 ];
 const WALLS = ['#f3e3c3','#ffffff','#f4c7c3','#c9e2f7','#d3ecc8','#ddd0f2','#ffe08a','#b9b2a6'];
 const ROOFS = ['#a8432f','#4a5568','#2b5a99','#2f7a52','#5e3a91','#2d2d2d'];
+// Diese Objekte können die SuS selbst verschieben und drehen
+const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed','tramp','soccer','basket','swing','pingpong',
+  'sandbox','grill','dog','cat','chickens','horse','car','sports','bike','moto','heli','snowman','xmastree']);
+const DOORS = ['#7a4b2a','#c53030','#2b6cb0','#2f855a','#1a202c','#f5f5f5','#f5b301'];
 const COLOR_PRICE = 20;
 
 /* ================= Zustand ================= */
 const SAVE_KEY = 'wortarten_villa_v1';
-let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:'en', showTrans:true };
+let save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:'en', showTrans:true };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); if (!LANGS[save.lang]) save.lang = 'en'; } catch(e){}
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
 
@@ -346,7 +421,7 @@ function applyTransSetting(){
   $('langSel').classList.toggle('hidden', !on);
   $('langSel2').classList.toggle('hidden', !on);
   $('transBar').classList.toggle('hidden', !on);
-  $('taskLabel').textContent = (level === 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
+  $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
 $('transBtn').onclick = () => { save.showTrans = !save.showTrans; persist(); applyTransSetting(); };
@@ -389,7 +464,7 @@ function showTrans(it){
 /* ================= Spielablauf ================= */
 function startLevel(l){
   level = l;
-  const pool = l === 4 ? Object.keys(SATZGLIEDER).map(Number) : SENTENCES.map((_,i)=>i);
+  const pool = l >= 4 ? Object.keys(SATZGLIEDER).map(Number) : SENTENCES.map((_,i)=>i);
   order = shuffle(pool); sIdx = 0; streak = {}; totalRight = {};
   $('startOv').classList.add('hidden');
   buildFields(); loadSentence();
@@ -415,11 +490,12 @@ function loadSentence(){
   const toks = SENTENCES[si].map(t => typeof t === 'string' ? { punct:t } :
     { word:t[0], wtype:t[1], tr:{ en:t[2], ar:t[3], ru:t[4] } });
   items = [];
-  if (level === 4){
+  if (level >= 4){
     const words = toks.filter(t => !t.punct);
     let wi = 0;
     const chunks = SATZGLIEDER[si].map(([type, n]) => { const parts = words.slice(wi, wi + n); wi += n;
-      return { word: parts.map(p => p.word).join(' '), type, parts, tries:0, done:false }; });
+      const t = (level === 4 && type.startsWith('ADV')) ? 'ADV' : type;
+      return { word: parts.map(p => p.word).join(' '), type:t, parts, tries:0, done:false }; });
     // Reihenfolge mit Satzzeichen wiederherstellen
     let ci = 0, used = 0;
     for (const t of toks){
@@ -435,10 +511,10 @@ function loadSentence(){
     }
   }
   earnedThisSentence = 0; perfect = true; selected = null;
-  $('lvlPill').textContent = level === 4 ? 'Stufe 4 · Satzglieder' : 'Stufe ' + level;
+  $('lvlPill').textContent = level === 4 ? 'Stufe 4 · Satzglieder' : level === 5 ? 'Stufe 5 · Adverbiale' : 'Stufe ' + level;
   $('progPill').textContent = 'Satz ' + (sIdx + 1);
   $('feedback').textContent = '';
-  $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein ' + (level === 4 ? 'Satzglied' : 'Wort') + ' an – dann siehst du hier die Übersetzung.</span>';
+  $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein ' + (level >= 4 ? 'Satzglied' : 'Wort') + ' an – dann siehst du hier die Übersetzung.</span>';
   document.querySelectorAll('.field .got').forEach(g => g.innerHTML = '');
   document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
   renderSentence(); updateMoney(); updateExplanations(); applyTransSetting();
@@ -600,17 +676,22 @@ function renderShop(){
       }
       d.appendChild(sw); s.appendChild(d);
     };
-    colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof');
+    colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof'); colorRow('Türfarbe', DOORS, 'door');
     return;
   }
   for (const it of SHOP.filter(x => x.cat === shopTab)){
     const owned = !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
     const d = document.createElement('div'); d.className = 'item' + (owned ? ' owned' : '');
-    d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}${locked ? '<br><small>braucht: Zweites Stockwerk</small>' : ''}</span>`;
+    const need = locked ? SHOP.find(x => x.id === it.needs).name : '';
+    d.innerHTML = `<span class="ic">${it.ic}</span><span class="nm">${it.name}${locked ? '<br><small>braucht: ' + need + '</small>' : ''}</span>`;
     const b = document.createElement('button');
-    if (owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
+    if (owned && MOVABLE.has(it.id)){ b.textContent = '📍 Platzieren'; b.className = 'place'; }
+    else if (owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
     else { b.textContent = it.price + ' €'; b.disabled = locked || save.money < it.price; }
-    b.onclick = () => { save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); build3D(); renderShop();
+    b.onclick = () => {
+      if (owned){ selectPlace(it.id); return; }
+      save.money -= it.price; save.owned[it.id] = true; persist(); updateMoney(); build3D(); renderShop();
+      if (MOVABLE.has(it.id)) selectPlace(it.id);
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
@@ -643,12 +724,44 @@ function init3D(){
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(27, 23), new THREE.MeshStandardMaterial({ color:'#7cc25a', roughness:1 }));
   lawn.rotation.x = -Math.PI/2; lawn.position.set(0, 0.01, 0.5); lawn.receiveShadow = true; scene.add(lawn);
 
-  V = { renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
-  canvas.addEventListener('pointerdown', e => { V.drag = { x:e.clientX, y:e.clientY, a:V.angle, el:V.elev }; canvas.setPointerCapture(e.pointerId); V.idle = 0; });
-  canvas.addEventListener('pointermove', e => { if (!V.drag) return;
+  V = { ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp = new THREE.Vector3();
+  const aim = e => { const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, V.camera); };
+  const ringM = new THREE.MeshBasicMaterial({ color:'#ffd400', transparent:true, opacity:.9 });
+  V.ring = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 8, 48), ringM); V.ring.rotation.x = Math.PI/2; V.ring.visible = false; scene.add(V.ring);
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId); V.idle = 0;
+    aim(e);
+    const hits = ray.intersectObjects(V.movables || [], true);
+    if (hits.length){
+      let ob = hits[0].object; while (ob && !(ob.userData && ob.userData.id)) ob = ob.parent;
+      if (ob){
+        selectPlace(ob.userData.id);
+        ray.ray.intersectPlane(plane, hp);
+        V.move = { obj:ob, ox:ob.position.x - hp.x, oz:ob.position.z - hp.z };
+        return;
+      }
+    }
+    V.drag = { x:e.clientX, y:e.clientY, a:V.angle, el:V.elev, moved:false };
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (V.move){
+      aim(e);
+      if (ray.ray.intersectPlane(plane, hp)){
+        V.move.obj.position.x = Math.max(-12.5, Math.min(12.5, hp.x + V.move.ox));
+        V.move.obj.position.z = Math.max(-10, Math.min(11, hp.z + V.move.oz));
+      }
+      return;
+    }
+    if (!V.drag) return;
+    if (Math.abs(e.clientX - V.drag.x) + Math.abs(e.clientY - V.drag.y) > 6) V.drag.moved = true;
     V.angle = V.drag.a - (e.clientX - V.drag.x) * 0.01;
     V.elev = Math.max(0.12, Math.min(1.2, V.drag.el + (e.clientY - V.drag.y) * 0.006)); });
-  const up = () => { V.drag = null; V.idle = 0; };
+  const up = () => {
+    if (V.move){ storePos(V.move.obj); V.move = null; }
+    else if (V.drag && !V.drag.moved && V.sel) selectPlace(null);   // Tippen ins Leere = fertig
+    V.drag = null; V.idle = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); V.dist = Math.max(18, Math.min(50, V.dist + e.deltaY * 0.03)); }, { passive:false });
   window.addEventListener('resize', size3D);
@@ -671,7 +784,8 @@ function start3D(){
   let last = performance.now();
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!V.drag){ V.idle += dt; if (V.idle > 2.5) V.angle += dt * 0.12; }
+    if (!V.drag && !V.sel){ V.idle += dt; if (V.idle > 2.5) V.angle += dt * 0.12; }
+    updateRing(now / 1000);
     const r = V.dist;
     V.camera.position.set(Math.sin(V.angle) * Math.cos(V.elev) * r, 1.5 + Math.sin(V.elev) * r, Math.cos(V.angle) * Math.cos(V.elev) * r);
     V.camera.lookAt(0, 2.2, 1);
@@ -681,15 +795,43 @@ function start3D(){
   };
   V.raf = requestAnimationFrame(loop);
 }
-function stop3D(){ if (V) cancelAnimationFrame(V.raf); }
+function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
+
+/* ---------- Objekte platzieren ---------- */
+function findMovable(id){ return V && (V.movables || []).find(m => m.userData.id === id); }
+function selectPlace(id){
+  if (!V) return;
+  V.sel = id;
+  const it = id && SHOP.find(s => s.id === id);
+  $('placeBar').classList.toggle('hidden', !id);
+  $('tip3d').classList.toggle('hidden', !!id);
+  if (it) $('placeName').textContent = it.ic + ' ' + it.name;
+}
+function storePos(ob){
+  save.pos = save.pos || {};
+  save.pos[ob.userData.id] = { x:+ob.position.x.toFixed(2), z:+ob.position.z.toFixed(2), r:+ob.rotation.y.toFixed(3) };
+  persist();
+}
+const _box = window.THREE ? new THREE.Box3() : null;
+function updateRing(t){
+  const ob = V.sel && findMovable(V.sel);
+  if (!ob){ V.ring.visible = false; return; }
+  _box.setFromObject(ob);
+  const r = Math.max(.6, Math.max(_box.max.x - _box.min.x, _box.max.z - _box.min.z) / 2 + .3);
+  V.ring.visible = true; V.ring.position.set((_box.min.x + _box.max.x) / 2, .06, (_box.min.z + _box.max.z) / 2);
+  const s = r * (1 + Math.sin(t * 5) * .04); V.ring.scale.set(s, s, s);
+}
+function rotateSel(){ const ob = V && V.sel && findMovable(V.sel); if (!ob) return; ob.rotation.y += Math.PI / 4; storePos(ob); }
+function resetSel(){ if (!V || !V.sel) return; if (save.pos) delete save.pos[V.sel]; persist(); build3D(); }
 
 function build3D(){
   if (!V) return;
   if (V.group){ V.scene.remove(V.group); V.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const G = new THREE.Group(); V.group = G; V.anim = []; V.scene.add(G);
+  let cur = G;
   const o = save.owned;
   const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness:.75, metalness:0 }, extra || {}));
-  const add = (mesh, parent) => { mesh.castShadow = mesh.receiveShadow = true; (parent || G).add(mesh); return mesh; };
+  const add = (mesh, parent) => { mesh.castShadow = mesh.receiveShadow = true; (parent || cur).add(mesh); return mesh; };
   const box = (w,h,d,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat), parent); m.position.set(x,y,z); return m; };
   const cyl = (rt,rb,h,mat,x,y,z,seg,parent) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20), mat), parent); m.position.set(x,y,z); return m; };
   const sph = (r,mat,x,y,z,parent) => { const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), parent); m.position.set(x,y,z); return m; };
@@ -698,11 +840,15 @@ function build3D(){
         glass = M('#9fd3ff', { roughness:.15, metalness:.3, emissive:'#26506e', emissiveIntensity:.25 }),
         wood = M('#7a4b2a'), dark = M('#2d3748', { roughness:.4 }), green = M('#3f8f3a'), gold = M('#f5b301', { metalness:.6, roughness:.3 });
 
-  const W = 8, D = 6, floors = o.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
+  V.ground.material.color.set(o.snow ? '#e4edf3' : '#6fae4f');
+  V.lawn.material.color.set(o.snow ? '#f2f7fb' : '#7cc25a');
+  const snowM = M('#f8fbff', { roughness:.9 });
+  const doorM = M(save.door || DOORS[0]);
+  const W = 8, D = 6, floors = (o.floor2 && o.floor3) ? 3 : o.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
   // Haus
   box(W + .5, base, D + .5, stone, 0, base/2, 0);
   box(W, H, D, wallM, 0, base + H/2, 0);
-  if (floors === 2) box(W + .12, .18, D + .12, white, 0, base + FH, 0);
+  for (let f = 1; f < floors; f++) box(W + .12, .18, D + .12, white, 0, base + FH * f, 0);
   box(W + .1, .2, D + .1, white, 0, top - .1, 0);
   // Giebel + Dach
   const gh = 2.5, gable = new THREE.Shape();
@@ -714,6 +860,7 @@ function build3D(){
   const slabL = box(slabLen, .22, D + 1, roofM, -ex/2, (ey + ry)/2, 0); slabL.rotation.z = ang;
   const slabR = box(slabLen, .22, D + 1, roofM,  ex/2, (ey + ry)/2, 0); slabR.rotation.z = -ang;
   box(.3, .3, D + 1.05, roofM, 0, ry, 0);
+  if (o.snow){ box(slabLen, .12, D + 1, snowM, 0, .16, 0, slabL); box(slabLen, .12, D + 1, snowM, 0, .16, 0, slabR); }
   // Schornstein
   box(.7, 1.6, .7, M('#9b4a3a'), -2.2, top + 1.6, -1.2);
   if (o.solar){
@@ -724,7 +871,7 @@ function build3D(){
   }
   // Fenster
   const win = (x, y, z, rotY) => {
-    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0; G.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0; cur.add(g);
     const w = o.windows ? 1.9 : 1.2, h = o.windows ? 1.7 : 1.2;
     box(w + .22, h + .22, .1, white, 0, 0, 0, g);
     box(w, h, .1, glass, 0, 0, .04, g);
@@ -739,7 +886,7 @@ function build3D(){
     win(-1.8, y, -D/2 - .05, Math.PI); win(1.8, y, -D/2 - .05, Math.PI);
   }
   // Tür + Vordach + Stufen
-  box(1.35, 2.25, .14, wood, 0, base + 1.12, D/2 + .05);
+  box(1.35, 2.25, .14, doorM, 0, base + 1.12, D/2 + .05);
   sph(.07, gold, .45, base + 1.1, D/2 + .16);
   box(2.2, .14, 1.1, roofM, 0, base + 2.6, D/2 + .5);
   box(2, .15, .8, stone, 0, .08, D/2 + .55);
@@ -772,7 +919,20 @@ function build3D(){
   // Weg zur Tür
   box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), 0, .03, D/2 + 4.9);
 
-  // Garten
+  // ---------- feste Teile am Haus / Grundstück ----------
+  if (o.deck){
+    const dm = M('#b9814c', { roughness:.85 });
+    box(7, .22, 2.4, dm, 0, .11, -D/2 - 1.2);
+    for (let i = 0; i < 7; i++) box(.03, .23, 2.4, M('#8d5f35'), -3 + i, .115, -D/2 - 1.2);
+  }
+  if (o.wgarden){
+    const gx0 = -W/2 - 1.2, gz0 = -1.1;
+    const gl = M('#cfeeff', { transparent:true, opacity:.35, roughness:.05, metalness:.2 });
+    const gbox = box(2.4, 2.6, 3, gl, gx0, 1.3, gz0); gbox.castShadow = false;
+    for (const [x, z] of [[-1.2,-1.5],[1.2,-1.5],[-1.2,1.5],[1.2,1.5]]) box(.1, 2.6, .1, white, gx0 + x, 1.3, gz0 + z);
+    box(2.5, .1, 3.1, white, gx0, 2.62, gz0);
+    sph(.45, M('#3d8b37'), gx0, .6, gz0 - .6); sph(.35, M('#e53e3e'), gx0 + .4, .45, gz0 + .7);
+  }
   if (o.flowers){
     const cols = ['#e53e3e','#f6ad55','#ed64a6','#f6e05e','#9f7aea','#ffffff'];
     for (const side of [-1, 1]){
@@ -795,6 +955,10 @@ function build3D(){
     rail(-13, 11.5, -1.2, 11.5); rail(1.2, 11.5, gx - 2, 11.5); rail(gx + 2, 11.5, 13, 11.5);
     rail(-13, -10, -13, 11.5); rail(13, -10, 13, 11.5);
   }
+  if (o.hedge){
+    const hm = M('#2f6b2f', { roughness:1 });
+    for (let x = -12.4; x <= 12.4; x += 1.55) box(1.6, 1.2, .7, hm, x, .6, -10.4);
+  }
   if (o.lamps){
     for (const [x, z] of [[-1.4, 6], [1.4, 6], [-1.4, 10], [1.4, 10]]){
       cyl(.06, .08, 1.7, dark, x, .85, z, 8);
@@ -802,14 +966,38 @@ function build3D(){
       cyl(.25, .1, .12, dark, x, 1.98, z, 8);
     }
   }
-  if (o.tree){
+  if (o.lights){
+    const cols = ['#ff4d4d','#ffd54a','#4dd0ff','#7dff7a'], bulbs = [];
+    const zf = D/2 + .52, n = 14;
+    const bulb = (c, x, y) => { const b = sph(.08, M(c, { emissive:c, emissiveIntensity:1 }), x, y, zf); b.castShadow = false; bulbs.push(b); };
+    for (let i = 0; i <= n; i++) for (const side of [-1, 1]){
+      if (side === 1 && i === n) continue;
+      const k = i / n; bulb(cols[(i + (side > 0 ? 2 : 0)) % 4], side * ex * (1 - k), ey + (ry - ey) * k - .05);
+    }
+    let j = 0; for (let x = -ex; x <= ex + .01; x += .5) bulb(cols[(j++) % 4], x, ey - .12);
+    V.anim.push(t => bulbs.forEach((b, i) => { b.material.emissiveIntensity = (Math.sin(t * 4 + i * .7) > 0) ? 1.2 : .2; }));
+  }
+
+  // ---------- verschiebbare Objekte ----------
+  V.movables = [];
+  const item = (id, dx, dz, fn) => {
+    if (!o[id]) return;
+    const p = (save.pos && save.pos[id]) || { x:dx, z:dz, r:0 };
+    const outer = new THREE.Group(); outer.position.set(p.x, 0, p.z); outer.rotation.y = p.r || 0;
+    outer.userData = { id, dx, dz };
+    const inner = new THREE.Group(); inner.position.set(-dx, 0, -dz); outer.add(inner); G.add(outer);
+    const prev = cur; cur = inner; fn(); cur = prev;
+    V.movables.push(outer);
+  };
+
+  item('tree', -10, 1, () => {
     cyl(.35, .5, 3.4, wood, -10, 1.7, 1, 10);
     const leaf = M('#3d8b37', { roughness:.9 });
     sph(1.9, leaf, -10, 4.4, 1); sph(1.4, leaf, -9, 3.8, 1.8); sph(1.4, leaf, -10.9, 3.9, .3); sph(1.2, leaf, -10, 5.6, .8);
-  }
-  if (o.palms){
+  });
+  item('palms', 11.15, 6, () => {
     const palm = (x, z, lean) => {
-      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = lean; G.add(g);
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = lean; cur.add(g);
       const trunkM = M('#9c7a4f', { roughness:.9 });
       let px = 0, py = 0;
       for (let i = 0; i < 7; i++){ const s = cyl(.22 - i * .015, .26 - i * .015, .75, trunkM, px, py + .37, 0, 10, g); s.rotation.z = -i * .04; px += i * .03; py += .72; }
@@ -821,15 +1009,16 @@ function build3D(){
       sph(.25, M('#6b4f2a'), px, py - .1, 0, g);
     };
     palm(11, 8.5, .3); palm(11.3, 3.5, 2.2);
-  }
-  if (o.tramp){
-    const tx = -9.5, tz = -5.5;
-    for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; cyl(.05, .05, .8, dark, tx + Math.cos(a) * 1.5, .4, tz + Math.sin(a) * 1.5, 6); }
-    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .1, 10, 40), M('#3182ce')));
-    ring.rotation.x = Math.PI/2; ring.position.set(tx, .82, tz);
-    cyl(1.45, 1.45, .04, M('#1a202c'), tx, .8, tz, 40);
-  }
-  if (o.fountain){
+  });
+  item('pool', -7.5, 6.8, () => {
+    const px = -7.5, pz = 6.8;
+    box(5.6, .3, 3.6, M('#f2f2f2'), px, .15, pz);
+    const water = box(5, .06, 3, M('#2fb3e6', { roughness:.05, metalness:.25, emissive:'#0a5a80', emissiveIntensity:.25 }), px, .3, pz);
+    water.castShadow = false;
+    for (const dx of [-.25, .25]){ const l = add(new THREE.Mesh(new THREE.TorusGeometry(.35, .04, 6, 16, Math.PI), M('#cbd5e0', { metalness:.8, roughness:.2 }))); l.position.set(px + 2.2 + dx, .5, pz - 1.5); l.rotation.y = Math.PI/2; }
+    V.anim.push(t => { water.material.emissiveIntensity = .22 + Math.sin(t * 2) * .06; });
+  });
+  item('fountain', 3.5, 8, () => {
     const fx = 3.5, fz = 8;
     cyl(1.3, 1.4, .55, stone, fx, .28, fz, 32);
     cyl(1.12, 1.12, .06, M('#4fb3e8', { roughness:.1, metalness:.2 }), fx, .53, fz, 32);
@@ -838,18 +1027,88 @@ function build3D(){
     const jet = sph(.22, M('#bde6ff', { transparent:true, opacity:.75, roughness:.1 }), fx, 2.2, fz);
     jet.castShadow = false;
     V.anim.push(t => { const s = 1 + Math.sin(t * 6) * .2; jet.scale.set(1, s * 1.4, 1); jet.position.y = 2.15 + Math.sin(t * 6) * .06; });
-  }
-  if (o.pool){
-    const px = -7.5, pz = 6.8;
-    box(5.6, .3, 3.6, M('#f2f2f2'), px, .15, pz);
-    const water = box(5, .06, 3, M('#2fb3e6', { roughness:.05, metalness:.25, emissive:'#0a5a80', emissiveIntensity:.25 }), px, .3, pz);
-    water.castShadow = false;
-    for (const dx of [-.25, .25]){ const l = add(new THREE.Mesh(new THREE.TorusGeometry(.35, .04, 6, 16, Math.PI), M('#cbd5e0', { metalness:.8, roughness:.2 }))); l.position.set(px + 2.2 + dx, .5, pz - 1.5); l.rotation.y = Math.PI/2; }
-    V.anim.push(t => { water.material.emissiveIntensity = .22 + Math.sin(t * 2) * .06; });
-  }
-  // Tiere
-  if (o.dog){
-    const g = new THREE.Group(); g.position.set(2, 0, D/2 + 2.2); g.rotation.y = -.6; G.add(g);
+  });
+  item('veggies', -2.5, -8, () => {
+    box(3, .25, 1.6, M('#6b4423', { roughness:1 }), -2.5, .12, -8);
+    for (let i = 0; i < 6; i++){
+      sph(.18, M('#4caf50'), -3.6 + i * .44, .4, -8.4);
+      cyl(.02, .02, .5, green, -3.6 + i * .44, .5, -7.6, 5); sph(.1, M('#e53e3e'), -3.6 + i * .44, .7, -7.6);
+    }
+  });
+  item('pond', 2, -6.6, () => {
+    const px = 2, pz = -6.6;
+    const rim = cyl(2.2, 2.2, .18, stone, px, .09, pz, 32); rim.scale.z = .65;
+    const w = cyl(1.95, 1.95, .2, M('#3a9fd6', { roughness:.05, metalness:.2 }), px, .12, pz, 32); w.scale.z = .62; w.castShadow = false;
+    const ducks = [];
+    for (let i = 0; i < 2; i++){
+      const g = new THREE.Group(); cur.add(g);
+      const bd = sph(.2, white, 0, .3, 0, g); bd.scale.set(1.4, .8, .9);
+      sph(.12, M('#2f855a'), .22, .48, 0, g);
+      box(.12, .04, .07, M('#f6ad55'), .36, .46, 0, g);
+      ducks.push(g);
+    }
+    V.anim.push(t => ducks.forEach((d, i) => { const a = t * .4 + i * Math.PI;
+      d.position.set(px + Math.cos(a) * 1.1, 0, pz + Math.sin(a) * .6); d.rotation.y = -a - Math.PI/2; }));
+  });
+  item('shed', -11.4, -8.2, () => {
+    const sx = -11.4, sz = -8.2;
+    box(2.6, 2.1, 2.2, M('#9c6b3c', { roughness:.9 }), sx, 1.05, sz);
+    const r = cyl(0, 2.1, 1.1, roofM, sx, 2.65, sz, 4); r.rotation.y = Math.PI/4;
+    box(.9, 1.6, .06, M('#6b4423'), sx, .8, sz + 1.12);
+  });
+  item('tramp', -9.5, -5.5, () => {
+    const tx = -9.5, tz = -5.5;
+    for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; cyl(.05, .05, .8, dark, tx + Math.cos(a) * 1.5, .4, tz + Math.sin(a) * 1.5, 6); }
+    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .1, 10, 40), M('#3182ce')));
+    ring.rotation.x = Math.PI/2; ring.position.set(tx, .82, tz);
+    cyl(1.45, 1.45, .04, M('#1a202c'), tx, .8, tz, 40);
+  });
+  item('soccer', -5.5, -8.8, () => {
+    const gx2 = -5.5, gz2 = -9.1;
+    for (const x of [-1.5, 1.5]) cyl(.06, .06, 1.6, white, gx2 + x, .8, gz2, 8);
+    const bar = cyl(.06, .06, 3, white, gx2, 1.6, gz2, 8); bar.rotation.z = Math.PI/2;
+    const net = box(3, 1.6, .02, M('#ffffff', { transparent:true, opacity:.35 }), gx2, .8, gz2 - .6); net.castShadow = false;
+    sph(.22, M('#f5f5f5'), -5, .22, -7.6);
+  });
+  item('basket', 11.2, -1, () => {
+    cyl(.08, .08, 3.2, dark, 11.6, 1.6, -1, 8);
+    box(.08, 1.1, 1.7, white, 11.3, 3.1, -1);
+    const hoop = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 20), M('#e8590c')));
+    hoop.rotation.x = Math.PI/2; hoop.position.set(10.95, 2.8, -1);
+    sph(.22, M('#e8590c'), 10.4, .22, -.2);
+  });
+  item('swing', 11.4, -5, () => {
+    const sx = 11.4, sz = -5, fm = M('#c0392b');
+    for (const z of [-1.3, 1.3]) for (const dx of [-.5, .5]){ const l = cyl(.06, .06, 2.5, fm, sx + dx, 1.2, sz + z, 8); l.rotation.z = dx * .4; }
+    const beam = cyl(.07, .07, 2.8, fm, sx, 2.4, sz, 8); beam.rotation.x = Math.PI/2;
+    for (const z of [-.5, .5]){
+      const pv = new THREE.Group(); pv.position.set(sx, 2.4, sz + z); cur.add(pv);
+      cyl(.015, .015, 1.8, dark, 0, -.9, -.18, 4, pv); cyl(.015, .015, 1.8, dark, 0, -.9, .18, 4, pv);
+      box(.3, .05, .45, M('#2b6cb0'), 0, -1.8, 0, pv);
+      V.anim.push(t => { pv.rotation.z = Math.sin(t * 1.6 + z * 3) * .35; });
+    }
+  });
+  item('pingpong', -2.4, -6, () => {
+    const tx = -2.4, tz = -6;
+    box(2.7, .07, 1.5, M('#1f6f8b'), tx, .76, tz);
+    for (const [x, z] of [[-1.1,-.6],[1.1,-.6],[-1.1,.6],[1.1,.6]]) cyl(.04, .04, .72, dark, tx + x, .37, tz + z, 6);
+    box(.03, .16, 1.6, white, tx, .87, tz);
+  });
+  item('sandbox', -8.2, -2.2, () => {
+    const bx = -8.2, bz = -2.2, wm = M('#b9814c');
+    box(2.4, .3, .15, wm, bx, .15, bz - 1.12); box(2.4, .3, .15, wm, bx, .15, bz + 1.12);
+    box(.15, .3, 2.4, wm, bx - 1.12, .15, bz); box(.15, .3, 2.4, wm, bx + 1.12, .15, bz);
+    box(2.1, .2, 2.1, M('#ead39c', { roughness:1 }), bx, .1, bz);
+    cyl(.15, .12, .25, M('#e53e3e'), bx + .4, .32, bz + .3, 12); sph(.3, M('#ead39c'), bx - .4, .15, bz - .3);
+  });
+  item('grill', 3.6, -4.6, () => {
+    const gx3 = 3.6, gz3 = -4.6;
+    for (let i = 0; i < 3; i++){ const a = i * 2.1; cyl(.03, .03, .8, dark, gx3 + Math.cos(a) * .22, .4, gz3 + Math.sin(a) * .22, 5); }
+    const k = sph(.4, M('#1a202c', { roughness:.4 }), gx3, .9, gz3); k.scale.y = .6;
+    cyl(.36, .36, .03, M('#ff6b2c', { emissive:'#ff4500', emissiveIntensity:.8 }), gx3, 1.06, gz3, 16);
+  });
+  item('dog', 2, D/2 + 2.2, () => {
+    const g = new THREE.Group(); g.position.set(2, 0, D/2 + 2.2); g.rotation.y = -.6; cur.add(g);
     const fur = M('#a0682f');
     const body = sph(.38, fur, 0, .62, 0, g); body.scale.set(1.5, .9, .9);
     sph(.27, fur, .6, .95, 0, g);
@@ -858,22 +1117,43 @@ function build3D(){
     for (const [lx, lz] of [[.35,.15],[.35,-.15],[-.35,.15],[-.35,-.15]]) cyl(.07, .07, .45, fur, lx, .22, lz, 8, g);
     const tail = cyl(.04, .05, .45, fur, -.62, .85, 0, 6, g); tail.rotation.z = .9;
     V.anim.push(t => { tail.rotation.x = Math.sin(t * 10) * .5; });
-  }
-  if (o.cat){
-    const g = new THREE.Group();
-    if (o.balcony) g.position.set(1, base + FH + .1, D/2 + 1); else g.position.set(-1.9, .27, D/2 + 1.6);
-    g.rotation.y = .5; G.add(g);
+  });
+  item('cat', -1.9, D/2 + 1.6, () => {
+    const g = new THREE.Group(); g.position.set(-1.9, .02, D/2 + 1.6); g.rotation.y = .5; cur.add(g);
     const fur = M('#f0a35e');
     const body = sph(.25, fur, 0, .3, 0, g); body.scale.set(1.4, .9, .9);
     sph(.19, fur, .38, .52, 0, g);
-    const e1 = cyl(0, .07, .14, fur, .38, .73, .09, 6, g), e2 = cyl(0, .07, .14, fur, .38, .73, -.09, 6, g);
+    cyl(0, .07, .14, fur, .38, .73, .09, 6, g); cyl(0, .07, .14, fur, .38, .73, -.09, 6, g);
     for (const [lx, lz] of [[.2,.1],[.2,-.1],[-.2,.1],[-.2,-.1]]) cyl(.045, .045, .2, fur, lx, .1, lz, 6, g);
     const tail = cyl(.03, .04, .5, fur, -.38, .55, 0, 6, g); tail.rotation.z = -.4;
     V.anim.push(t => { tail.rotation.z = -.4 + Math.sin(t * 2) * .2; });
-  }
+  });
+  item('chickens', -8.2, -8.5, () => {
+    [[-8.8,-8.4],[-8.1,-8.9],[-7.6,-8.1]].forEach(([x, z], i) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i * 1.7; cur.add(g);
+      const cm = i === 1 ? M('#8b5a2b') : white;
+      const b2 = sph(.2, cm, 0, .3, 0, g); b2.scale.set(1.2, 1, .9);
+      sph(.11, cm, .2, .5, 0, g);
+      box(.08, .07, .04, M('#e53e3e'), .22, .63, 0, g); box(.07, .03, .04, M('#f6ad55'), .32, .49, 0, g);
+      V.anim.push(t => { g.rotation.z = Math.max(0, Math.sin(t * 2 + i * 2)) * .5; });
+    });
+  });
+  item('horse', 11.2, -8.4, () => {
+    const g = new THREE.Group(); g.position.set(11.2, 0, -8.4); g.rotation.y = Math.PI * .85; cur.add(g);
+    const hm = M('#7b4a26');
+    const bd = sph(.6, hm, 0, 1.35, 0, g); bd.scale.set(1.6, .85, .75);
+    for (const [x, z] of [[.6,.25],[.6,-.25],[-.6,.25],[-.6,-.25]]) cyl(.09, .08, 1.1, hm, x, .55, z, 8, g);
+    const nk = cyl(.2, .28, .9, hm, .95, 1.8, 0, 10, g); nk.rotation.z = -.6;
+    const head = new THREE.Group(); head.position.set(1.3, 2.2, 0); g.add(head);
+    const hd = box(.65, .3, .3, hm, .2, -.05, 0, head); hd.rotation.z = -.4;
+    box(.08, .18, .06, hm, -.05, .2, .1, head); box(.08, .18, .06, hm, -.05, .2, -.1, head);
+    const mane = box(.7, .12, .1, M('#2d1b0e'), .9, 2.05, 0, g); mane.rotation.z = -.6;
+    const tail = cyl(.05, .1, .8, M('#2d1b0e'), -1.05, 1.1, 0, 6, g); tail.rotation.z = -.3;
+    V.anim.push(t => { head.rotation.z = Math.sin(t * .9) * .25 - .1; tail.rotation.x = Math.sin(t * 2) * .3; });
+  });
   // Fahrzeuge
   const car = (x, z, rotY, color, sporty) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; G.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; cur.add(g);
     const paint = M(color, { metalness:.5, roughness:.3 });
     if (sporty){
       box(1.9, .45, 4, paint, 0, .55, 0, g);
@@ -887,17 +1167,35 @@ function build3D(){
     for (const [wx, wz] of [[.9, 1.25], [-.9, 1.25], [.9, -1.25], [-.9, -1.25]]){
       const w = cyl(.38, .38, .3, M('#111'), wx, .38, wz, 16, g); w.rotation.z = Math.PI/2;
     }
-    box(.35, .12, .05, M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 }), .6, .7, sporty ? 2 : 1.91, g);
-    box(.35, .12, .05, M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 }), -.6, .7, sporty ? 2 : 1.91, g);
+    const hl = M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 });
+    box(.35, .12, .05, hl, .6, .7, sporty ? 2 : 1.91, g); box(.35, .12, .05, hl, -.6, .7, sporty ? 2 : 1.91, g);
   };
-  if (o.car) car(gx, 7.2, 0, '#d63a3a', false);
-  if (o.sports) car(-3.8, 10, Math.PI/2, '#f2c418', true);
-  // Hubschrauber
-  if (o.heli){
+  item('car', gx, 7.2, () => car(gx, 7.2, 0, '#d63a3a', false));
+  item('sports', -3.8, 10, () => car(-3.8, 10, Math.PI/2, '#f2c418', true));
+  item('bike', 3.4, 4.3, () => {
+    const g = new THREE.Group(); g.position.set(3.4, 0, 4.3); cur.add(g);
+    const tm = M('#111'), fm = M('#2b6cb0', { metalness:.5, roughness:.3 });
+    for (const z of [-.55, .55]){ const wh = add(new THREE.Mesh(new THREE.TorusGeometry(.33, .04, 8, 24), tm), g); wh.position.set(0, .35, z); wh.rotation.y = Math.PI/2; }
+    const f1 = cyl(.03, .03, 1.1, fm, 0, .6, 0, 6, g); f1.rotation.x = Math.PI/2;
+    const f2 = cyl(.03, .03, .55, fm, 0, .5, -.3, 6, g); f2.rotation.x = .5;
+    cyl(.03, .03, .5, fm, 0, .65, .5, 6, g);
+    box(.12, .05, .25, M('#1a202c'), 0, .86, -.3, g);
+    const hb = cyl(.025, .025, .55, fm, 0, .9, .52, 6, g); hb.rotation.z = Math.PI/2;
+  });
+  item('moto', gx, 10.4, () => {
+    const g = new THREE.Group(); g.position.set(gx, 0, 10.4); g.rotation.y = Math.PI/2; cur.add(g);
+    const tm = M('#111'), pm = M('#111827', { metalness:.6, roughness:.3 });
+    for (const z of [-.7, .7]){ const wh = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .11, 10, 24), tm), g); wh.position.set(0, .41, z); wh.rotation.y = Math.PI/2; }
+    box(.35, .35, 1.1, pm, 0, .7, 0, g);
+    box(.4, .25, .5, M('#c53030', { metalness:.5, roughness:.3 }), 0, .95, .2, g);
+    box(.32, .12, .6, M('#1a202c'), 0, .95, -.35, g);
+    const hb = cyl(.03, .03, .8, M('#cbd5e0', { metalness:.8 }), 0, 1.2, .6, 6, g); hb.rotation.z = Math.PI/2;
+  });
+  item('heli', 7.5, -7.5, () => {
     const hx = 7.5, hz = -7.5;
     const pad = cyl(2.4, 2.4, .05, M('#4a5568'), hx, .03, hz, 40); pad.castShadow = false;
     box(.25, .06, 1.6, white, hx - .45, .07, hz); box(.25, .06, 1.6, white, hx + .45, .07, hz); box(.9, .06, .25, white, hx, .07, hz);
-    const g = new THREE.Group(); g.position.set(hx, 2.6, hz); g.rotation.y = .7; G.add(g);
+    const g = new THREE.Group(); g.position.set(hx, 2.6, hz); g.rotation.y = .7; cur.add(g);
     const hm = M('#2b6cb0', { metalness:.4, roughness:.35 });
     const b = sph(.9, hm, 0, 0, 0, g); b.scale.set(1, .85, 1.5);
     const cab = sph(.6, M('#bfe3ff', { roughness:.1, metalness:.5 }), 0, .15, .85, g); cab.scale.set(1, .8, .8);
@@ -908,7 +1206,25 @@ function build3D(){
     const rotor = new THREE.Group(); rotor.position.set(0, 1.1, 0); g.add(rotor);
     box(5, .04, .22, dark, 0, 0, 0, rotor); box(.22, .04, 5, dark, 0, 0, 0, rotor);
     V.anim.push((t, dt) => { rotor.rotation.y += dt * 18; g.position.y = 2.6 + Math.sin(t * 1.5) * .25; });
-  }
+  });
+  item('snowman', -11.3, 10, () => {
+    const sx = -11.3, sz = 10;
+    sph(.8, snowM, sx, .7, sz); sph(.58, snowM, sx, 1.85, sz); sph(.42, snowM, sx, 2.7, sz);
+    const nose = cyl(0, .07, .35, M('#f6893b'), sx, 2.7, sz + .55, 8); nose.rotation.x = Math.PI/2;
+    sph(.05, dark, sx - .14, 2.82, sz + .37); sph(.05, dark, sx + .14, 2.82, sz + .37);
+    cyl(.32, .32, .05, dark, sx, 3.05, sz, 16); cyl(.22, .22, .45, dark, sx, 3.28, sz, 16);
+    const sc = add(new THREE.Mesh(new THREE.TorusGeometry(.4, .08, 6, 16), M('#e53e3e'))); sc.rotation.x = Math.PI/2; sc.position.set(sx, 2.35, sz);
+  });
+  item('xmastree', -2.8, 7.2, () => {
+    const tx = -2.8, tz = 7.2, tg = M('#1f6f3a', { roughness:.9 });
+    cyl(.15, .2, .6, wood, tx, .3, tz, 8);
+    cyl(0, 1.25, 1.4, tg, tx, 1.2, tz, 12); cyl(0, 1, 1.3, tg, tx, 1.85, tz, 12); cyl(0, .7, 1.1, tg, tx, 2.5, tz, 12);
+    sph(.17, M('#ffd54a', { emissive:'#ffc400', emissiveIntensity:1 }), tx, 3.12, tz);
+    const cols = ['#e53e3e','#3182ce','#f6e05e','#d53f8c'], balls = [];
+    for (let i = 0; i < 14; i++){ const a = i * 2.4, h = .8 + (i % 7) * .27, r = 1.1 - (h - .8) * .45;
+      balls.push(sph(.09, M(cols[i % 4], { emissive:cols[i % 4], emissiveIntensity:.4 }), tx + Math.cos(a) * r, h, tz + Math.sin(a) * r)); }
+    V.anim.push(t => balls.forEach((b, i) => { b.material.emissiveIntensity = .3 + (Math.sin(t * 3 + i) > .5 ? .7 : 0); }));
+  });
 }
 
 /* ================= Knöpfe ================= */
@@ -928,9 +1244,12 @@ $('villaBtn').onclick = () => {
   openVilla();
 };
 $('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
+$('rotBtn').onclick = rotateSel;
+$('resetPosBtn').onclick = resetSel;
+$('donePlace').onclick = () => selectPlace(null);
 $('resetBtn').onclick = () => {
   if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
-  save = { money:0, owned:{}, wall:WALLS[0], roof:ROOFS[0], lang:save.lang, showTrans:save.showTrans }; persist(); updateMoney();
+  save = { money:0, owned:{}, pos:{}, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:save.lang, showTrans:save.showTrans }; persist(); updateMoney();
 };
 updateMoney(); applyTransSetting();
 </script>
