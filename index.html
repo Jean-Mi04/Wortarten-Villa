@@ -50,6 +50,7 @@
     transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
   .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
   .field h3 span{min-width:0;overflow-wrap:break-word}
+  .field .ficon{font-size:2rem;line-height:1;margin-bottom:.2rem}
   .field h3 small{font-size:.8rem;opacity:.75;font-weight:700}
   .field .expl{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s, opacity .5s, margin .5s;margin:.35rem 0;opacity:1}
   .field .expl > div{overflow:hidden;min-height:0;font-size:.92rem;line-height:1.3}
@@ -216,14 +217,14 @@ const TYPES = {
           info:'Frage: Wen oder was …? Beispiel: Er liest (was?) ein Buch.' },
   DO:   { name:'Dativobjekt', alt:'Wem?',           color:'#805ad5', is:'das Dativobjekt', isnt:'nicht das Dativobjekt',
           info:'Frage: Wem …? Beispiel: Sie hilft (wem?) dem Kind.' },
-  ADV:  { name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#dd6b20', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
+  ADV:  { icon:'🧭⏰🛠️', name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#dd6b20', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
           info:'Adverbiale Bestimmung: sagt, wo, wann, wie oder womit etwas passiert.' },
   // Stufe 5: Adverbiale genauer
-  ADVO: { name:'Adverbiale des Ortes', alt:'Wo? Wohin?', color:'#dd6b20', is:'eine adverbiale Bestimmung des Ortes', isnt:'keine adverbiale Bestimmung des Ortes',
+  ADVO: { icon:'🧭', name:'Adverbiale des Ortes', alt:'Wo? Wohin?', color:'#dd6b20', is:'eine adverbiale Bestimmung des Ortes', isnt:'keine adverbiale Bestimmung des Ortes',
           info:'Sagt, wo etwas passiert oder wohin es geht. Beispiel: Der Hund schläft (wo?) unter dem Tisch.' },
-  ADVZ: { name:'Adverbiale der Zeit', alt:'Wann? Wie lange?', color:'#b7791f', is:'eine adverbiale Bestimmung der Zeit', isnt:'keine adverbiale Bestimmung der Zeit',
+  ADVZ: { icon:'⏰', name:'Adverbiale der Zeit', alt:'Wann? Wie lange?', color:'#b7791f', is:'eine adverbiale Bestimmung der Zeit', isnt:'keine adverbiale Bestimmung der Zeit',
           info:'Sagt, wann etwas passiert. Beispiel: Ich trinke (wann?) nach dem Sport Wasser.' },
-  ADVA: { name:'Adverbiale der Art und Weise', alt:'Wie? Womit?', color:'#b83280', is:'eine adverbiale Bestimmung der Art und Weise', isnt:'keine adverbiale Bestimmung der Art und Weise',
+  ADVA: { icon:'🛠️', name:'Adverbiale der Art und Weise', alt:'Wie? Womit?', color:'#b83280', is:'eine adverbiale Bestimmung der Art und Weise', isnt:'keine adverbiale Bestimmung der Art und Weise',
           info:'Sagt, wie oder womit etwas passiert. Beispiel: Er schneidet (womit?) mit einem Messer.' }
 };
 const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'], 5:['S','P','AO','DO','ADVO','ADVZ','ADVA'] };
@@ -477,7 +478,8 @@ function buildFields(){
     const d = document.createElement('div');
     d.className = 'field'; d.dataset.type = t;
     d.style.borderColor = T.color; d.style.background = T.color + '0d';
-    d.innerHTML = `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
+    d.innerHTML = (T.icon ? `<div class="ficon" aria-hidden="true">${T.icon}</div>` : '') +
+                  `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
                    <div class="expl"><div>${T.info}</div></div><div class="got"></div><div class="stars"></div>`;
     d.addEventListener('click', () => { if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
     f.appendChild(d);
@@ -582,7 +584,7 @@ function tryPlace(it, field){
     const pay = it.tries === 0 ? PAY[level] : Math.round(PAY[level] / 2);
     save.money += pay; earnedThisSentence += pay; persist();
     it.el.classList.add('done'); it.el.classList.remove('sel'); it.el.style.background = T.color;
-    const s = document.createElement('span'); s.textContent = it.word; s.style.background = T.color;
+    const s = document.createElement('span'); s.textContent = (T.icon && T.icon.length < 4 ? T.icon + ' ' : '') + it.word; s.style.background = T.color;
     field.querySelector('.got').appendChild(s);
     field.classList.remove('ok'); void field.offsetWidth; field.classList.add('ok');
     document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
@@ -1229,7 +1231,7 @@ function build3D(){
 
 /* ================= Knöpfe ================= */
 document.querySelectorAll('[data-tags]').forEach(el => {
-  el.innerHTML = LEVELS[el.dataset.tags].map(t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`).join('');
+  el.innerHTML = LEVELS[el.dataset.tags].map(t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].icon ? TYPES[t].icon + ' ' : ''}${TYPES[t].name}</span>`).join('');
 });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('nextBtn').onclick = () => {
