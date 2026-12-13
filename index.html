@@ -83,6 +83,9 @@
   #sentTrans{margin-top:.6rem;padding:.45rem .7rem;background:#f4efe2;border-radius:12px;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
   #sentTrans .stl{font-size:.85rem;opacity:.7;font-weight:700}
   #sentTrans .stt{font-size:1.2rem;font-weight:700}
+  #noMoneyToast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,150%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;
+    border-radius:14px;font-weight:700;z-index:80;transition:transform .25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  #noMoneyToast.show{transform:translate(-50%,0)}
   #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#8a6d2f;pointer-events:none;animation:fly 1s forwards}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
@@ -886,7 +889,7 @@ function flyCoin(el, txt){
   c.style.left = (r.left + r.width/2 - 30) + 'px'; c.style.top = (r.top + 20) + 'px';
   document.body.appendChild(c); setTimeout(() => c.remove(), 1000);
 }
-function updateMoney(){ $('money').textContent = '💰 ' + save.money + ' €'; $('money2').textContent = '💰 ' + save.money + ' €'; }
+function updateMoney(){ if (!(save.money >= 0)) save.money = 0; $('money').textContent = '💰 ' + save.money + ' €'; $('money2').textContent = '💰 ' + save.money + ' €'; }
 
 let actx = null;
 function beep(f, d, type='sine', v=.08){
@@ -1079,8 +1082,8 @@ function renderShop(){
       for (const c of list){
         const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
         b.style.background = c; b.setAttribute('aria-label', 'Farbe');
-        b.onclick = () => { if (save[key] === c) return; if (save.money < COLOR_PRICE){ nope(b); return; }
-          save.money -= COLOR_PRICE; save[key] = c; persist(); updateMoney(); build3D(); renderShop(); beep(700,.08); };
+        b.onclick = () => { if (save[key] === c) return; if (!pay(COLOR_PRICE, b)) return;
+          save[key] = c; persist(); updateMoney(); build3D(); renderShop(); beep(700,.08); };
         sw.appendChild(b);
       }
       d.appendChild(sw); s.appendChild(d);
@@ -1105,7 +1108,7 @@ function renderShop(){
     if (!multi && owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
     else { b.textContent = (multi && n ? '+1 · ' : '') + it.price + ' €'; b.disabled = locked || save.money < it.price; }
     b.onclick = () => {
-      save.money -= it.price;
+      if (!pay(it.price, b)) return;
       let uid = null;
       if (multi){ uid = save.nextUid++; save.inst.push({ uid, id: it.id }); } else save.owned[it.id] = true;
       persist(); updateMoney(); build3D(); renderShop();
@@ -1301,9 +1304,17 @@ function renderCust(inst){
     }
   }
 }
+// Bezahlen: nur wenn genug Geld da ist – Schulden gibt es nicht
 function pay(price, btn){
-  if (save.money < price){ nope(btn); return false; }
+  if (!(price >= 0) || save.money < price){ nope(btn); noMoney(price); return false; }
   save.money -= price; return true;
+}
+function noMoney(price){
+  let t = $('noMoneyToast');
+  if (!t){ t = document.createElement('div'); t.id = 'noMoneyToast'; document.body.appendChild(t); }
+  t.textContent = `💰 Zu wenig Geld! Du brauchst ${price} €, hast aber nur ${save.money} €. Löse weitere Sätze!`;
+  t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+  beep(180,.15,'sawtooth',.05);
 }
 function customize(inst, key, val, price, btn){
   if ((inst[key] || null) === val) return;
@@ -1953,8 +1964,8 @@ async function openClass(){
       if (!v.is_me && save.money < VISIT_PRICE){ vb.disabled = true; vb.style.opacity = .45; vb.title = 'Zu wenig Geld'; }
       vb.onclick = () => {
         if (!v.is_me){
-          if (save.money < VISIT_PRICE){ nope(vb); return; }
-          save.money -= VISIT_PRICE; persist(); updateMoney(); beep(500,.08);
+          if (!pay(VISIT_PRICE, vb)) return;
+          persist(); updateMoney(); beep(500,.08);
         }
         $('classOv').classList.add('hidden');
         $('villaTitle').textContent = 'Villa von ' + v.name + ' 🏡';
