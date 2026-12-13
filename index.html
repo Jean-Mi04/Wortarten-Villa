@@ -67,6 +67,16 @@
   @keyframes bad{20%,60%{transform:translateX(-8px);background:#fde2e2}40%,80%{transform:translateX(8px)}}
   @keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 0 6px rgba(245,179,1,.6)}}
 
+  #fields.optgrid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .optbtn{font:inherit;font-size:1.8rem;font-weight:800;padding:.9rem .5rem;border-radius:18px;border:3px solid var(--ink);background:#fff;
+    box-shadow:0 5px 0 var(--ink);color:var(--ink)}
+  .optbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .optbtn.right{background:#c6f6d5;border-color:#2f855a;box-shadow:0 5px 0 #2f855a}
+  .optbtn.wrongb{background:#fed7d7;border-color:#c53030;box-shadow:none;opacity:.6}
+  .optbtn.hintme{animation:pulse 1s infinite}
+  .ptext{font-size:1.9rem;font-weight:700;text-align:center;line-height:1.5}
+  .gap{display:inline-block;min-width:4.5rem;border-bottom:4px dashed #2c7a7b;color:#2c7a7b;text-align:center;padding:0 .3rem}
+  .gap.filled{border-bottom-style:solid;background:#c6f6d5;border-radius:8px 8px 0 0}
   #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#b07d00;pointer-events:none;animation:fly 1s forwards}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
@@ -166,6 +176,7 @@
       <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
+      <button class="lvl" id="prepStart" style="background:#eef8ff"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#2c7a7b">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
       <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
     <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
@@ -261,7 +272,7 @@ const TYPES = {
           info:'Sagt, wie oder womit etwas passiert. Beispiel: Er schneidet (womit?) mit einem Messer.' }
 };
 const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'], 5:['S','P','AO','DO','ADVO','ADVZ','ADVA'] };
-const PAY = { 1:10, 2:15, 3:20, 4:25, 5:30 };
+const PAY = { 1:10, 2:15, 3:20, 4:25, 5:30, P:15 };
 const HIDE_AFTER = 3;   // nach 3 richtigen Zuordnungen in Folge verschwindet die Erklärung
 
 const LANGS = {
@@ -461,7 +472,8 @@ function applyTransSetting(){
   $('transChk').checked = on;
   $('langSel').classList.toggle('hidden', !on);
   $('langSel2').classList.toggle('hidden', !on);
-  $('transBar').classList.toggle('hidden', !on);
+  $('transBar').classList.toggle('hidden', !on || level === 'P');
+  if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
@@ -512,7 +524,7 @@ function startLevel(l){
 }
 
 function buildFields(){
-  const f = $('fields'); f.innerHTML = '';
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('optgrid');
   for (const t of LEVELS[level]){
     const T = TYPES[t];
     const d = document.createElement('div');
@@ -682,6 +694,122 @@ function sentenceDone(){
   $('villaSub').innerHTML = `Du hast <b>${earnedThisSentence} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil alles beim ersten Mal richtig war! ⭐` : '.') +
     ' Investiere dein Geld in deine Villa – oder spare für etwas Großes.';
   $('nextBtn').textContent = 'Weiter zum nächsten Satz ➜'; $('nextBtn').dataset.mode = '';
+  openVilla();
+  beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
+}
+
+/* ================= Präpositionen-Training ================= */
+// Bild-Aufgaben: wo ist das Tier/Ding? (scene = welches Bild gezeichnet wird)
+const PREP_PICS = [
+  { scene:'auf',      text:'Die Katze sitzt ___ dem Tisch.',        answer:'auf' },
+  { scene:'unter',    text:'Die Katze schläft ___ dem Tisch.',      answer:'unter' },
+  { scene:'neben',    text:'Die Katze sitzt ___ dem Tisch.',        answer:'neben' },
+  { scene:'vor',      text:'Der Hund steht ___ dem Haus.',          answer:'vor' },
+  { scene:'hinter',   text:'Die Katze versteckt sich ___ dem Baum.',answer:'hinter' },
+  { scene:'ueber',    text:'Die Lampe hängt ___ dem Tisch.',        answer:'über' },
+  { scene:'in',       text:'Die Katze sitzt ___ der Kiste.',        answer:'in' },
+  { scene:'zwischen', text:'Die Katze sitzt ___ den Bäumen.',       answer:'zwischen' },
+  { scene:'an',       text:'Das Bild hängt ___ der Wand.',          answer:'an' }
+];
+const PREP_PIC_SET = ['auf','unter','neben','vor','hinter','über','in','zwischen','an'];
+// Lückensätze: [Satz, richtige Präposition, falsche Auswahlmöglichkeiten]
+const PREP_GAPS = [
+  ['Ich fahre ___ dem Fahrrad zur Schule.', 'mit',   ['ohne','für','durch']],
+  ['Das Geschenk ist ___ dich.',            'für',   ['mit','aus','bei']],
+  ['Wir laufen ___ den Wald.',              'durch', ['mit','von','bei']],
+  ['Ich trinke Tee ___ Zucker.',            'ohne',  ['aus','nach','gegen']],
+  ['___ dem Essen putze ich mir die Zähne.','Nach',  ['Durch','Ohne','Für']],
+  ['Das Auto fährt ___ den Baum.',          'gegen', ['mit','aus','bei']],
+  ['Ich wohne ___ meiner Oma.',             'bei',   ['durch','für','ohne']],
+  ['Der Saft ist ___ Orangen gemacht.',     'aus',   ['für','gegen','durch']],
+  ['Ich bekomme einen Brief ___ meinem Freund.', 'von', ['durch','gegen','ohne']],
+  ['___ zwei Jahren lerne ich Deutsch.',    'Seit',  ['Ohne','Gegen','Aus']],
+  ['Die Schule beginnt ___ acht Uhr.',      'um',    ['durch','ohne','aus']]
+];
+const PREP_ROUND = 8;
+let prep = null;   // { tasks, i, tries, earned, perfect }
+
+function prepScene(sc){
+  const E = (ch, x, y, s) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="middle">${ch}</text>`;
+  const table = `<rect x="100" y="98" width="120" height="12" rx="3" fill="#a0682f"/><rect x="108" y="110" width="8" height="48" fill="#8b5a2b"/><rect x="204" y="110" width="8" height="48" fill="#8b5a2b"/>`;
+  const floor = `<rect x="0" y="158" width="320" height="22" fill="#d9c7a3"/>`;
+  const wall = `<rect width="320" height="158" fill="#eef6ff"/>`;
+  let g = wall + floor;
+  switch (sc){
+    case 'auf':    g += table + E('🐱', 160, 78, 38); break;
+    case 'unter':  g += table + E('🐱', 160, 138, 34); break;
+    case 'neben':  g += table + E('🐱', 260, 138, 38); break;
+    case 'vor':    g += E('🏠', 160, 92, 110) + E('🐕', 175, 150, 46); break;
+    case 'hinter': g += E('🐱', 214, 74, 32) + E('🌳', 160, 104, 104); break;
+    case 'ueber':  g += table + `<line x1="160" y1="0" x2="160" y2="34" stroke="#555" stroke-width="2"/>` + E('💡', 160, 48, 34); break;
+    case 'in':     g += E('🐱', 160, 108, 40) + `<rect x="120" y="112" width="80" height="46" fill="#c9954f" stroke="#8b5a2b" stroke-width="3"/><path d="M120 112 l-16 -14 M200 112 l16 -14" stroke="#8b5a2b" stroke-width="4"/>`; break;
+    case 'zwischen': g += E('🌳', 85, 105, 90) + E('🌳', 235, 105, 90) + E('🐱', 160, 140, 36); break;
+    case 'an':     g = `<rect width="320" height="158" fill="#f6e7c8"/>` + floor + `<rect x="110" y="34" width="100" height="70" fill="#fff" stroke="#8b5a2b" stroke-width="6"/>` + E('🏞️', 160, 70, 46); break;
+  }
+  return `<svg viewBox="0 0 320 180" style="width:min(100%,420px);border-radius:14px;display:block;margin:0 auto .6rem">${g}</svg>`;
+}
+
+function startPrep(){
+  level = 'P';
+  const pics = shuffle(PREP_PICS).slice(0, 5).map(p => {
+    const wrong = shuffle(PREP_PIC_SET.filter(x => x !== p.answer)).slice(0, 3);
+    return { pic:p.scene, text:p.text, answer:p.answer, options:shuffle([p.answer, ...wrong]) };
+  });
+  const gaps = shuffle(PREP_GAPS).slice(0, PREP_ROUND - 5).map(([t, a, w]) => ({ text:t, answer:a, options:shuffle([a, ...w]) }));
+  prep = { tasks:shuffle(pics.concat(gaps)), i:0, earned:0, perfect:true };
+  $('startOv').classList.add('hidden');
+  loadPrepTask();
+}
+
+function loadPrepTask(){
+  const t = prep.tasks[prep.i]; t.tries = 0; t.done = false;
+  $('lvlPill').textContent = '🧭 Präpositionen';
+  $('progPill').textContent = 'Aufgabe ' + (prep.i + 1) + ' / ' + prep.tasks.length;
+  $('feedback').textContent = '';
+  applyTransSetting();
+  const gap = '<span class="gap" id="gap">?</span>';
+  $('sentence').innerHTML = `<div style="width:100%">${t.pic ? prepScene(t.pic) : ''}
+    <div class="ptext">${esc(t.text).replace('___', gap)}</div></div>`;
+  const f = $('fields'); f.innerHTML = ''; f.classList.add('optgrid');
+  for (const o of t.options){
+    const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
+    b.onclick = () => answerPrep(t, o, b);
+    f.appendChild(b);
+  }
+}
+
+function answerPrep(t, o, b){
+  if (t.done) return;
+  if (o === t.answer){
+    t.done = true;
+    const pay = t.tries === 0 ? PAY.P : Math.round(PAY.P / 2);
+    save.money += pay; prep.earned += pay; persist(); updateMoney();
+    b.classList.add('right'); $('gap').textContent = o; $('gap').classList.add('filled');
+    flyCoin(b, '+' + pay + ' €');
+    $('feedback').style.color = '#2f855a';
+    $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!']) + ' „' + t.text.replace('___', o) + '“';
+    beep(660,.08); setTimeout(()=>beep(880,.1),70);
+    setTimeout(() => {
+      prep.i++;
+      if (prep.i < prep.tasks.length) loadPrepTask(); else prepDone();
+    }, 1400);
+  } else {
+    t.tries++; prep.perfect = false;
+    b.classList.add('wrongb'); b.disabled = true;
+    $('feedback').style.color = '#c53030';
+    $('feedback').textContent = `„${o}“ passt hier nicht. Versuch es nochmal!`;
+    beep(200,.2,'sawtooth');
+    if (t.tries >= 2) [...$('fields').children].forEach(x => { if (x.textContent === t.answer) x.classList.add('hintme'); });
+  }
+}
+
+function prepDone(){
+  let bonus = 0;
+  if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
+  $('villaTitle').textContent = 'Runde geschafft! 🎉';
+  $('villaSub').innerHTML = `Du hast <b>${prep.earned} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil alles beim ersten Mal richtig war! ⭐` : '.') +
+    ' Investiere dein Geld in deine Villa.';
+  $('nextBtn').textContent = 'Nächste Runde ➜'; $('nextBtn').dataset.mode = '';
   openVilla();
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
@@ -1299,10 +1427,12 @@ document.querySelectorAll('[data-tags]').forEach(el => {
   el.innerHTML = LEVELS[el.dataset.tags].map(t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].icon ? TYPES[t].icon + ' ' : ''}${TYPES[t].name}</span>`).join('');
 });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
+$('prepStart').onclick = startPrep;
 $('nextBtn').onclick = () => {
   closeVilla();
   if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
+  if (level === 'P'){ startPrep(); return; }
   sIdx++; loadSentence();
 };
 $('villaBtn').onclick = () => {
@@ -1329,11 +1459,13 @@ function cloud(){
   if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ persistSession:false } });
   return sb;
 }
+const normCode = c => c.trim().toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ẞ/g,'SS').replace(/\s+/g,'');
+const VISIT_PRICE = 100;   // so viel kostet es, die Villa eines anderen Kindes zu besuchen
 function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door }; }
 async function uploadVilla(){
   if (!save.profile || !cloudOn()) return;
   try {
-    const { error } = await cloud().rpc('villa_save', { p_code:save.profile.code, p_money:save.money, p_data:villaData() });
+    const { error } = await cloud().rpc('villa_save', { p_code:save.profile.code, p_pass:save.profile.pass, p_money:save.money, p_data:villaData() });
     if (error) console.warn('Speichern', error.message);
   } catch(e){ console.warn('Speichern', e.message); }
 }
@@ -1349,34 +1481,74 @@ function freshVilla(){ save.money = 0; save.owned = {}; save.inst = []; save.nex
 function updateLoginLabel(){ $('classBtn').textContent = save.profile ? '👤 ' + save.profile.name : '👥 Anmelden'; }
 
 function showLogin(msg){
-  $('classBody').innerHTML = `<p>Melde dich mit deinem <b>Anmelde-Code</b> an. Den bekommst du von deiner Lehrkraft.
-    Dann wird deine Villa gespeichert, du kannst auf jedem Gerät weiterspielen und die Villen deiner Klasse ansehen.</p>
+  $('classBody').innerHTML = `<p>Melde dich mit deinem <b>Code</b> an (z. B. <b>Affe1</b>). Den bekommst du von deiner Lehrkraft.
+    Dann wird deine Villa gespeichert, du kannst auf jedem Gerät weiterspielen und die Villen deiner Klasse besuchen.</p>
     <div class="cform">
-      <input id="pCode" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="z. B. TIGER-4821" style="font-size:1.4rem;letter-spacing:.08em;text-transform:uppercase">
+      <label>Code<br><input id="pCode" maxlength="20" autocomplete="username" autocapitalize="characters" placeholder="z. B. Affe1" style="font-size:1.3rem"></label>
+      <label>Passwort <small>(beim allerersten Mal leer lassen)</small><br><input id="pPass" type="password" maxlength="40" autocomplete="current-password" style="font-size:1.3rem"></label>
       <button class="big" id="pJoin">Anmelden</button>
       <div id="pErr" style="color:#c53030;font-weight:700">${msg || ''}</div>
     </div>`;
   const go = async () => {
-    const code = $('pCode').value.trim().toUpperCase();
+    const code = normCode($('pCode').value), pass = $('pPass').value;
     if (!code){ $('pErr').textContent = 'Bitte gib deinen Code ein.'; return; }
-    $('pErr').textContent = 'Prüfe Code …';
+    $('pErr').textContent = 'Prüfe …';
     try {
-      const { data, error } = await cloud().rpc('villa_login', { p_code:code });
+      const { data, error } = await cloud().rpc('villa_login', { p_code:code, p_pass:pass });
       if (error) throw error;
-      if (!data || !data.length){ $('pErr').textContent = 'Diesen Code gibt es nicht. Prüfe die Schreibweise.'; return; }
-      const row = data[0];
-      if (row.data){ applyServerVilla(row.money, row.data); }
-      else if (save.money > 0 || save.inst.length || Object.keys(save.owned).length){
-        if (!confirm(`Willkommen, ${row.name}! Auf diesem Gerät gibt es schon einen Spielstand (${save.money} €). Soll das deine Villa werden?\n\nOK = übernehmen · Abbrechen = neu anfangen`)) freshVilla();
-      }
-      save.profile = { code, name:row.name, cls:row.class_code };
-      _persist(); await uploadVilla();
-      updateMoney(); updateLoginLabel(); openClass();
+      const row = data && data[0];
+      if (!row || row.status === 'unknown'){ $('pErr').textContent = 'Diesen Code gibt es nicht. Prüfe die Schreibweise.'; return; }
+      if (row.status === 'wrong'){ $('pErr').textContent = 'Das Passwort stimmt nicht. Wenn du es vergessen hast, frag deine Lehrkraft.'; return; }
+      if (row.status === 'set_password'){ showSetPassword(code, row); return; }
+      finishLogin(code, pass, row);
     } catch(e){ $('pErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
   };
   $('pJoin').onclick = go;
-  $('pCode').onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('pPass').onkeydown = $('pCode').onkeydown = e => { if (e.key === 'Enter') go(); };
   setTimeout(() => $('pCode').focus(), 50);
+}
+
+function passForm(title, intro, needOld, onOk, onCancel){
+  $('classBody').innerHTML = `<h3 style="margin-top:0">${title}</h3><p>${intro}</p>
+    <div class="cform">
+      ${needOld ? '<label>Altes Passwort<br><input id="pOld" type="password" maxlength="40" style="font-size:1.2rem"></label>' : ''}
+      <label>Neues Passwort <small>(mindestens 4 Zeichen)</small><br><input id="pNew1" type="password" maxlength="40" autocomplete="new-password" style="font-size:1.2rem"></label>
+      <label>Neues Passwort noch einmal<br><input id="pNew2" type="password" maxlength="40" autocomplete="new-password" style="font-size:1.2rem"></label>
+      <button class="big" id="pSet">Passwort speichern</button>
+      ${onCancel ? '<button id="pCancel" style="border:0;background:none;text-decoration:underline">Abbrechen</button>' : ''}
+      <div id="pErr" style="color:#c53030;font-weight:700"></div>
+    </div>`;
+  if (onCancel) $('pCancel').onclick = onCancel;
+  $('pSet').onclick = async () => {
+    const a = $('pNew1').value, b = $('pNew2').value, old = needOld ? $('pOld').value : '';
+    if (a.length < 4){ $('pErr').textContent = 'Das Passwort muss mindestens 4 Zeichen haben.'; return; }
+    if (a !== b){ $('pErr').textContent = 'Die beiden Passwörter sind nicht gleich.'; return; }
+    $('pErr').textContent = 'Speichere …';
+    try { await onOk(old, a); } catch(e){ $('pErr').textContent = e.message; }
+  };
+  setTimeout(() => $(needOld ? 'pOld' : 'pNew1').focus(), 50);
+}
+
+function showSetPassword(code, row){
+  passForm(`Willkommen, ${esc(row.name)}! 🎉`, 'Wähle jetzt dein <b>eigenes Passwort</b>. Merke es dir gut – du brauchst es bei jeder Anmeldung. Verrate es niemandem!', false,
+    async (old, pass) => {
+      const { data, error } = await cloud().rpc('villa_set_password', { p_code:code, p_old:'', p_new:pass });
+      if (error) throw error;
+      if (!data) throw new Error('Das hat nicht geklappt. Vielleicht hat schon jemand ein Passwort für diesen Code gewählt – frag deine Lehrkraft.');
+      const r2 = await cloud().rpc('villa_login', { p_code:code, p_pass:pass });
+      if (r2.error) throw r2.error;
+      finishLogin(code, pass, r2.data[0]);
+    }, () => showLogin());
+}
+
+async function finishLogin(code, pass, row){
+  if (row.data){ applyServerVilla(row.money, row.data); }
+  else if (save.money > 0 || save.inst.length || Object.keys(save.owned).length){
+    if (!confirm(`Willkommen, ${row.name}! Auf diesem Gerät gibt es schon einen Spielstand (${save.money} €). Soll das deine Villa werden?\n\nOK = übernehmen · Abbrechen = neu anfangen`)) freshVilla();
+  }
+  save.profile = { code, pass, name:row.name, cls:row.class_code };
+  _persist(); await uploadVilla();
+  updateMoney(); updateLoginLabel(); openClass();
 }
 
 async function openClass(){
@@ -1389,17 +1561,25 @@ async function openClass(){
   if (!save.profile){ showLogin(); return; }
   body.innerHTML = `<p>Angemeldet als <b>${esc(save.profile.name)}</b> (Klasse ${esc(save.profile.cls)}).
     <button id="pRefresh" style="margin-left:.4rem">🔄 Aktualisieren</button>
-    <button id="pLogout" style="margin-left:.2rem">Abmelden</button></p>
+    <button id="pLogout" style="margin-left:.2rem">Abmelden</button>
+    <button id="pChangePw" style="margin-left:.2rem">🔑 Passwort ändern</button></p>
+    <p style="margin:.2rem 0">Eine Villa besuchen kostet <b>${VISIT_PRICE} €</b>. Du hast <b id="visitMoney">${save.money} €</b>.</p>
     <p class="hint" style="font-size:.85rem;opacity:.7">Auf einem geteilten iPad bitte nach dem Spielen abmelden.</p>
     <div id="vList">Lade Villen …</div>`;
   $('pRefresh').onclick = openClass;
+  $('pChangePw').onclick = () => passForm('🔑 Passwort ändern', 'Gib dein altes und dein neues Passwort ein.', true, async (old, pass) => {
+    const { data, error } = await cloud().rpc('villa_set_password', { p_code:save.profile.code, p_old:old, p_new:pass });
+    if (error) throw error;
+    if (!data) throw new Error('Das alte Passwort stimmt nicht.');
+    save.profile.pass = pass; _persist(); openClass();
+  }, openClass);
   $('pLogout').onclick = async () => {
     clearTimeout(syncTimer); await uploadVilla();
     delete save.profile; freshVilla(); _persist(); updateMoney(); updateLoginLabel(); showLogin('Du bist abgemeldet.');
   };
   try {
     await uploadVilla();
-    const { data, error } = await cloud().rpc('villa_list', { p_code:save.profile.code });
+    const { data, error } = await cloud().rpc('villa_list', { p_code:save.profile.code, p_pass:save.profile.pass });
     if (error) throw error;
     const list = $('vList');
     if (!data.length){ list.textContent = 'Noch keine Villen in dieser Klasse.'; return; }
@@ -1408,8 +1588,14 @@ async function openClass(){
       const d = v.data || {}, n = Object.values(d.owned || {}).filter(Boolean).length + (d.inst || []).length;
       const card = document.createElement('div'); card.className = 'vcard' + (v.is_me ? ' me' : '');
       card.innerHTML = `<b>🏡 ${esc(v.name)}${v.is_me ? ' (du)' : ''}</b>
-        <small>${n} Dinge gekauft · 💰 ${v.money} €</small><button class="big" style="font-size:.95rem;padding:.35rem .8rem;margin-top:.3rem">Ansehen</button>`;
-      card.querySelector('button').onclick = () => {
+        <small>${n} Dinge gekauft · 💰 ${v.money} €</small><button class="big" style="font-size:.95rem;padding:.35rem .8rem;margin-top:.3rem">${v.is_me ? 'Ansehen' : 'Besuchen (' + VISIT_PRICE + ' €)'}</button>`;
+      const vb = card.querySelector('button');
+      if (!v.is_me && save.money < VISIT_PRICE){ vb.disabled = true; vb.style.opacity = .45; vb.title = 'Zu wenig Geld'; }
+      vb.onclick = () => {
+        if (!v.is_me){
+          if (save.money < VISIT_PRICE){ nope(vb); return; }
+          save.money -= VISIT_PRICE; persist(); updateMoney(); beep(500,.08);
+        }
         $('classOv').classList.add('hidden');
         $('villaTitle').textContent = 'Villa von ' + v.name + ' 🏡';
         $('villaSub').textContent = 'Ziehe am Bild, um die Villa zu drehen.';
@@ -1424,6 +1610,7 @@ async function openClass(){
 }
 $('classBtn').onclick = openClass;
 $('classClose').onclick = () => $('classOv').classList.add('hidden');
+if (save.profile && !save.profile.pass){ delete save.profile; _persist(); }   // alte Anmeldung ohne Passwort
 updateLoginLabel();
 
 updateMoney(); applyTransSetting();
