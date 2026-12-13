@@ -116,8 +116,15 @@
   #placeBar{position:absolute;left:.5rem;right:.5rem;top:.5rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;
     background:rgba(255,255,255,.92);border-radius:14px;padding:.4rem .6rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}
   #placeBar b{flex:1;min-width:6rem}
-  #placeBar .ptip{font-size:.8rem;opacity:.7}
-  #placeBar button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:.25rem .6rem;font-weight:700}
+  #custBar{flex-basis:100%;display:flex;gap:.25rem;align-items:center;flex-wrap:wrap;border-top:1px solid #e2ddd3;padding-top:.35rem}
+  #custBar .sw{width:1.25rem;height:1.25rem;padding:0;border:3px solid #fff;box-shadow:0 0 0 2px #bbb;border-radius:50%}
+  #custBar .sw.on{box-shadow:0 0 0 3px var(--ink)}
+  #custBar .sw.orig{background:conic-gradient(#a65a52,#c8a45c,#5b7f62,#4a6d8c,#7a6a96,#a65a52)!important;font-size:.6rem}
+  #custBar button.on{background:var(--ink);color:#fff}
+  #placeBar{font-size:.85rem;gap:.3rem!important;padding:.3rem .5rem!important}
+  #placeBar .ptip{font-size:.75rem;opacity:.7}
+  #placeBar > .ptip{display:none}
+  #placeBar button{border:2px solid var(--ink);background:#fff;border-radius:9px;padding:.15rem .45rem;font-weight:700;font-size:.85rem}
   #placeBar button.go{background:var(--gold)}
   .item button.place{background:#fff}
   .item .cnt{background:var(--ink);color:#fff;border-radius:99px;padding:0 .45rem;font-size:.85rem;margin-left:.2rem}
@@ -218,6 +225,12 @@
           <button id="resetPosBtn">↺ Alter Platz</button>
           <button id="sellBtn">🗑️ Verkaufen</button>
           <button id="donePlace" class="go">✓ Fertig</button>
+          <div id="custBar">
+            <span class="ptip">🎨 Farbe</span><span id="custColors" class="swatches"></span>
+            <span class="ptip" style="margin-left:.4rem">📏 Größe</span>
+            <button data-size="0.75">klein</button><button data-size="1">normal</button><button data-size="1.3">groß</button>
+            <span class="ptip" id="custPrice" style="margin-left:auto"></span>
+          </div>
         </div>
         <div id="no3d" class="hidden">Für die 3D-Villa braucht das Gerät beim ersten Öffnen Internet.</div>
       </div>
@@ -563,6 +576,8 @@ const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed
   'sandbox','grill','dog','cat','chickens','horse','car','sports','bike','moto','heli','snowman','xmastree']);
 const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a45c'];
 const COLOR_PRICE = 20;
+const CUSTOM_PRICE = 10;   // Farbe oder Größe eines Objekts ändern
+const OBJ_COLORS = ['#a65a52','#d1843f','#c8a45c','#5b7f62','#4f7f80','#4a6d8c','#7a6a96','#9a6078','#6e4a30','#efece6','#33384a'];
 
 /* ================= Zustand ================= */
 const SAVE_KEY = 'wortarten_villa_v1';
@@ -1144,7 +1159,30 @@ function selectPlace(uid){
   const inst = uid && save.inst.find(i => i.uid === uid), it = inst && SHOP.find(s => s.id === inst.id);
   $('placeBar').classList.toggle('hidden', !it);
   $('tip3d').classList.toggle('hidden', !!it || !!V.viewData);
-  if (it){ $('placeName').textContent = it.ic + ' ' + it.name; $('sellBtn').textContent = '🗑️ Verkaufen (+' + Math.floor(it.price / 2) + ' €)'; }
+  if (it){ $('placeName').textContent = it.ic + ' ' + it.name; $('sellBtn').textContent = '🗑️ Verkaufen (+' + Math.floor(it.price / 2) + ' €)'; renderCust(inst); }
+}
+function renderCust(inst){
+  const box = $('custColors'); box.innerHTML = '';
+  $('custPrice').textContent = 'je Änderung ' + CUSTOM_PRICE + ' €';
+  const add = (c, title) => {
+    const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' orig') + ((inst.c || null) === c ? ' on' : '');
+    if (c) b.style.background = c; b.title = title;
+    b.onclick = () => customize(inst, 'c', c, b);
+    box.appendChild(b);
+  };
+  add(null, 'Originalfarbe');
+  OBJ_COLORS.forEach(c => add(c, 'Farbe'));
+  document.querySelectorAll('#custBar [data-size]').forEach(b => {
+    const v = +b.dataset.size; b.classList.toggle('on', (inst.s || 1) === v);
+    b.onclick = () => customize(inst, 's', v === 1 ? null : v, b);
+  });
+}
+function customize(inst, key, val, btn){
+  if ((inst[key] || null) === val) return;
+  if (save.money < CUSTOM_PRICE){ nope(btn); return; }
+  save.money -= CUSTOM_PRICE;
+  if (val == null) delete inst[key]; else inst[key] = val;
+  persist(); updateMoney(); build3D(); renderCust(inst); beep(700,.08);
 }
 function storePos(ob){
   const inst = save.inst.find(i => i.uid === ob.userData.uid); if (!inst) return;
@@ -1175,7 +1213,8 @@ function build3D(){
   if (!V) return;
   if (V.group){ V.scene.remove(V.group); V.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const G = new THREE.Group(); V.group = G; V.anim = []; V.scene.add(G);
-  let cur = G;
+  let cur = G, curInst = null;
+  const C = def => (curInst && curInst.c) || def;   // eigene Farbe des Objekts (falls gewählt)
   const st = V.viewData || save, o = st.owned || {};
   const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness:.75, metalness:0 }, extra || {}));
   const add = (mesh, parent) => { mesh.castShadow = mesh.receiveShadow = true; (parent || cur).add(mesh); return mesh; };
@@ -1333,16 +1372,17 @@ function build3D(){
       const px = inst.x != null ? inst.x : Math.max(-12.5, Math.min(12.5, dx + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.2));
       const pz = inst.z != null ? inst.z : dz;
       const outer = new THREE.Group(); outer.position.set(px, 0, pz); outer.rotation.y = inst.r || 0;
+      outer.scale.setScalar(inst.s || 1);
       outer.userData = { uid: inst.uid, id, dx, dz };
       const inner = new THREE.Group(); inner.position.set(-dx, 0, -dz); outer.add(inner); G.add(outer);
-      const prev = cur; cur = inner; fn(); cur = prev;
+      const prev = cur, prevI = curInst; cur = inner; curInst = inst; fn(); cur = prev; curInst = prevI;
       V.movables.push(outer);
     });
   };
 
   item('tree', -10, 1, () => {
     cyl(.35, .5, 3.4, wood, -10, 1.7, 1, 10);
-    const leaf = M('#3d8b37', { roughness:.9 });
+    const leaf = M(C('#3d8b37'), { roughness:.9 });
     sph(1.9, leaf, -10, 4.4, 1); sph(1.4, leaf, -9, 3.8, 1.8); sph(1.4, leaf, -10.9, 3.9, .3); sph(1.2, leaf, -10, 5.6, .8);
   });
   item('palms', 11.15, 6, () => {
@@ -1351,7 +1391,7 @@ function build3D(){
       const trunkM = M('#9c7a4f', { roughness:.9 });
       let px = 0, py = 0;
       for (let i = 0; i < 7; i++){ const s = cyl(.22 - i * .015, .26 - i * .015, .75, trunkM, px, py + .37, 0, 10, g); s.rotation.z = -i * .04; px += i * .03; py += .72; }
-      const lm = M('#2f9e44', { roughness:.8, side:THREE.DoubleSide });
+      const lm = M(C('#2f9e44'), { roughness:.8, side:THREE.DoubleSide });
       for (let i = 0; i < 8; i++){
         const pivot = new THREE.Group(); pivot.position.set(px, py, 0); pivot.rotation.y = i * Math.PI / 4; g.add(pivot);
         const lf = box(2.6, .05, .55, lm, 1.25, -.35, 0, pivot); lf.rotation.z = -.38;
@@ -1363,7 +1403,7 @@ function build3D(){
   item('pool', -7.5, 6.8, () => {
     const px = -7.5, pz = 6.8;
     box(5.6, .3, 3.6, M('#f2f2f2'), px, .15, pz);
-    const water = box(5, .06, 3, M('#2fb3e6', { roughness:.05, metalness:.25, emissive:'#0a5a80', emissiveIntensity:.25 }), px, .3, pz);
+    const water = box(5, .06, 3, M(C('#2fb3e6'), { roughness:.05, metalness:.25, emissive:'#0a5a80', emissiveIntensity:.25 }), px, .3, pz);
     water.castShadow = false;
     for (const dx of [-.25, .25]){ const l = add(new THREE.Mesh(new THREE.TorusGeometry(.35, .04, 6, 16, Math.PI), M('#cbd5e0', { metalness:.8, roughness:.2 }))); l.position.set(px + 2.2 + dx, .5, pz - 1.5); l.rotation.y = Math.PI/2; }
     V.anim.push(t => { water.material.emissiveIntensity = .22 + Math.sin(t * 2) * .06; });
@@ -1371,7 +1411,7 @@ function build3D(){
   item('fountain', 3.5, 8, () => {
     const fx = 3.5, fz = 8;
     cyl(1.3, 1.4, .55, stone, fx, .28, fz, 32);
-    cyl(1.12, 1.12, .06, M('#4fb3e8', { roughness:.1, metalness:.2 }), fx, .53, fz, 32);
+    cyl(1.12, 1.12, .06, M(C('#4fb3e8'), { roughness:.1, metalness:.2 }), fx, .53, fz, 32);
     cyl(.18, .25, 1.4, stone, fx, 1.1, fz, 12);
     cyl(.7, .3, .3, stone, fx, 1.85, fz, 24);
     const jet = sph(.22, M('#bde6ff', { transparent:true, opacity:.75, roughness:.1 }), fx, 2.2, fz);
@@ -1382,13 +1422,13 @@ function build3D(){
     box(3, .25, 1.6, M('#6b4423', { roughness:1 }), -2.5, .12, -8);
     for (let i = 0; i < 6; i++){
       sph(.18, M('#4caf50'), -3.6 + i * .44, .4, -8.4);
-      cyl(.02, .02, .5, green, -3.6 + i * .44, .5, -7.6, 5); sph(.1, M('#e53e3e'), -3.6 + i * .44, .7, -7.6);
+      cyl(.02, .02, .5, green, -3.6 + i * .44, .5, -7.6, 5); sph(.1, M(C('#e53e3e')), -3.6 + i * .44, .7, -7.6);
     }
   });
   item('pond', 2, -6.6, () => {
     const px = 2, pz = -6.6;
     const rim = cyl(2.2, 2.2, .18, stone, px, .09, pz, 32); rim.scale.z = .65;
-    const w = cyl(1.95, 1.95, .2, M('#3a9fd6', { roughness:.05, metalness:.2 }), px, .12, pz, 32); w.scale.z = .62; w.castShadow = false;
+    const w = cyl(1.95, 1.95, .2, M(C('#3a9fd6'), { roughness:.05, metalness:.2 }), px, .12, pz, 32); w.scale.z = .62; w.castShadow = false;
     const ducks = [];
     for (let i = 0; i < 2; i++){
       const g = new THREE.Group(); cur.add(g);
@@ -1402,14 +1442,14 @@ function build3D(){
   });
   item('shed', -11.4, -8.2, () => {
     const sx = -11.4, sz = -8.2;
-    box(2.6, 2.1, 2.2, M('#9c6b3c', { roughness:.9 }), sx, 1.05, sz);
+    box(2.6, 2.1, 2.2, M(C('#9c6b3c'), { roughness:.9 }), sx, 1.05, sz);
     const r = cyl(0, 2.1, 1.1, roofM, sx, 2.65, sz, 4); r.rotation.y = Math.PI/4;
     box(.9, 1.6, .06, M('#6b4423'), sx, .8, sz + 1.12);
   });
   item('tramp', -9.5, -5.5, () => {
     const tx = -9.5, tz = -5.5;
     for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; cyl(.05, .05, .8, dark, tx + Math.cos(a) * 1.5, .4, tz + Math.sin(a) * 1.5, 6); }
-    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .1, 10, 40), M('#3182ce')));
+    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .1, 10, 40), M(C('#3182ce'))));
     ring.rotation.x = Math.PI/2; ring.position.set(tx, .82, tz);
     cyl(1.45, 1.45, .04, M('#1a202c'), tx, .8, tz, 40);
   });
@@ -1417,18 +1457,18 @@ function build3D(){
     const gx2 = -5.5, gz2 = -9.1;
     for (const x of [-1.5, 1.5]) cyl(.06, .06, 1.6, white, gx2 + x, .8, gz2, 8);
     const bar = cyl(.06, .06, 3, white, gx2, 1.6, gz2, 8); bar.rotation.z = Math.PI/2;
-    const net = box(3, 1.6, .02, M('#ffffff', { transparent:true, opacity:.35 }), gx2, .8, gz2 - .6); net.castShadow = false;
+    const net = box(3, 1.6, .02, M(C('#ffffff'), { transparent:true, opacity:.35 }), gx2, .8, gz2 - .6); net.castShadow = false;
     sph(.22, M('#f5f5f5'), -5, .22, -7.6);
   });
   item('basket', 11.2, -1, () => {
     cyl(.08, .08, 3.2, dark, 11.6, 1.6, -1, 8);
     box(.08, 1.1, 1.7, white, 11.3, 3.1, -1);
-    const hoop = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 20), M('#e8590c')));
+    const hoop = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 20), M(C('#e8590c'))));
     hoop.rotation.x = Math.PI/2; hoop.position.set(10.95, 2.8, -1);
-    sph(.22, M('#e8590c'), 10.4, .22, -.2);
+    sph(.22, M(C('#e8590c')), 10.4, .22, -.2);
   });
   item('swing', 11.4, -5, () => {
-    const sx = 11.4, sz = -5, fm = M('#c0392b');
+    const sx = 11.4, sz = -5, fm = M(C('#c0392b'));
     for (const z of [-1.3, 1.3]) for (const dx of [-.5, .5]){ const l = cyl(.06, .06, 2.5, fm, sx + dx, 1.2, sz + z, 8); l.rotation.z = dx * .4; }
     const beam = cyl(.07, .07, 2.8, fm, sx, 2.4, sz, 8); beam.rotation.x = Math.PI/2;
     for (const z of [-.5, .5]){
@@ -1440,7 +1480,7 @@ function build3D(){
   });
   item('pingpong', -2.4, -6, () => {
     const tx = -2.4, tz = -6;
-    box(2.7, .07, 1.5, M('#1f6f8b'), tx, .76, tz);
+    box(2.7, .07, 1.5, M(C('#1f6f8b')), tx, .76, tz);
     for (const [x, z] of [[-1.1,-.6],[1.1,-.6],[-1.1,.6],[1.1,.6]]) cyl(.04, .04, .72, dark, tx + x, .37, tz + z, 6);
     box(.03, .16, 1.6, white, tx, .87, tz);
   });
@@ -1449,17 +1489,17 @@ function build3D(){
     box(2.4, .3, .15, wm, bx, .15, bz - 1.12); box(2.4, .3, .15, wm, bx, .15, bz + 1.12);
     box(.15, .3, 2.4, wm, bx - 1.12, .15, bz); box(.15, .3, 2.4, wm, bx + 1.12, .15, bz);
     box(2.1, .2, 2.1, M('#ead39c', { roughness:1 }), bx, .1, bz);
-    cyl(.15, .12, .25, M('#e53e3e'), bx + .4, .32, bz + .3, 12); sph(.3, M('#ead39c'), bx - .4, .15, bz - .3);
+    cyl(.15, .12, .25, M(C('#e53e3e')), bx + .4, .32, bz + .3, 12); sph(.3, M('#ead39c'), bx - .4, .15, bz - .3);
   });
   item('grill', 3.6, -4.6, () => {
     const gx3 = 3.6, gz3 = -4.6;
     for (let i = 0; i < 3; i++){ const a = i * 2.1; cyl(.03, .03, .8, dark, gx3 + Math.cos(a) * .22, .4, gz3 + Math.sin(a) * .22, 5); }
-    const k = sph(.4, M('#1a202c', { roughness:.4 }), gx3, .9, gz3); k.scale.y = .6;
+    const k = sph(.4, M(C('#1a202c'), { roughness:.4 }), gx3, .9, gz3); k.scale.y = .6;
     cyl(.36, .36, .03, M('#ff6b2c', { emissive:'#ff4500', emissiveIntensity:.8 }), gx3, 1.06, gz3, 16);
   });
   item('dog', 2, D/2 + 2.2, () => {
     const g = new THREE.Group(); g.position.set(2, 0, D/2 + 2.2); g.rotation.y = -.6; cur.add(g);
-    const fur = M('#a0682f');
+    const fur = M(C('#a0682f'));
     const body = sph(.38, fur, 0, .62, 0, g); body.scale.set(1.5, .9, .9);
     sph(.27, fur, .6, .95, 0, g);
     box(.25, .16, .2, fur, .85, .9, 0, g); sph(.05, dark, .98, .93, 0, g);
@@ -1470,7 +1510,7 @@ function build3D(){
   });
   item('cat', -1.9, D/2 + 1.6, () => {
     const g = new THREE.Group(); g.position.set(-1.9, .02, D/2 + 1.6); g.rotation.y = .5; cur.add(g);
-    const fur = M('#f0a35e');
+    const fur = M(C('#f0a35e'));
     const body = sph(.25, fur, 0, .3, 0, g); body.scale.set(1.4, .9, .9);
     sph(.19, fur, .38, .52, 0, g);
     cyl(0, .07, .14, fur, .38, .73, .09, 6, g); cyl(0, .07, .14, fur, .38, .73, -.09, 6, g);
@@ -1481,7 +1521,7 @@ function build3D(){
   item('chickens', -8.2, -8.5, () => {
     [[-8.8,-8.4],[-8.1,-8.9],[-7.6,-8.1]].forEach(([x, z], i) => {
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i * 1.7; cur.add(g);
-      const cm = i === 1 ? M('#8b5a2b') : white;
+      const cm = i === 1 ? M(C('#8b5a2b')) : white;
       const b2 = sph(.2, cm, 0, .3, 0, g); b2.scale.set(1.2, 1, .9);
       sph(.11, cm, .2, .5, 0, g);
       box(.08, .07, .04, M('#e53e3e'), .22, .63, 0, g); box(.07, .03, .04, M('#f6ad55'), .32, .49, 0, g);
@@ -1490,7 +1530,7 @@ function build3D(){
   });
   item('horse', 11.2, -8.4, () => {
     const g = new THREE.Group(); g.position.set(11.2, 0, -8.4); g.rotation.y = Math.PI * .85; cur.add(g);
-    const hm = M('#7b4a26');
+    const hm = M(C('#7b4a26'));
     const bd = sph(.6, hm, 0, 1.35, 0, g); bd.scale.set(1.6, .85, .75);
     for (const [x, z] of [[.6,.25],[.6,-.25],[-.6,.25],[-.6,-.25]]) cyl(.09, .08, 1.1, hm, x, .55, z, 8, g);
     const nk = cyl(.2, .28, .9, hm, .95, 1.8, 0, 10, g); nk.rotation.z = -.6;
@@ -1520,11 +1560,11 @@ function build3D(){
     const hl = M('#fff6b0', { emissive:'#fff0a0', emissiveIntensity:.8 });
     box(.35, .12, .05, hl, .6, .7, sporty ? 2 : 1.91, g); box(.35, .12, .05, hl, -.6, .7, sporty ? 2 : 1.91, g);
   };
-  item('car', gx, 7.2, () => car(gx, 7.2, 0, '#d63a3a', false));
-  item('sports', -3.8, 10, () => car(-3.8, 10, Math.PI/2, '#f2c418', true));
+  item('car', gx, 7.2, () => car(gx, 7.2, 0, C('#d63a3a'), false));
+  item('sports', -3.8, 10, () => car(-3.8, 10, Math.PI/2, C('#f2c418'), true));
   item('bike', 3.4, 4.3, () => {
     const g = new THREE.Group(); g.position.set(3.4, 0, 4.3); cur.add(g);
-    const tm = M('#111'), fm = M('#4a6d8c', { metalness:.5, roughness:.3 });
+    const tm = M('#111'), fm = M(C('#4a6d8c'), { metalness:.5, roughness:.3 });
     for (const z of [-.55, .55]){ const wh = add(new THREE.Mesh(new THREE.TorusGeometry(.33, .04, 8, 24), tm), g); wh.position.set(0, .35, z); wh.rotation.y = Math.PI/2; }
     const f1 = cyl(.03, .03, 1.1, fm, 0, .6, 0, 6, g); f1.rotation.x = Math.PI/2;
     const f2 = cyl(.03, .03, .55, fm, 0, .5, -.3, 6, g); f2.rotation.x = .5;
@@ -1537,7 +1577,7 @@ function build3D(){
     const tm = M('#111'), pm = M('#111827', { metalness:.6, roughness:.3 });
     for (const z of [-.7, .7]){ const wh = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .11, 10, 24), tm), g); wh.position.set(0, .41, z); wh.rotation.y = Math.PI/2; }
     box(.35, .35, 1.1, pm, 0, .7, 0, g);
-    box(.4, .25, .5, M('#a65a52', { metalness:.5, roughness:.3 }), 0, .95, .2, g);
+    box(.4, .25, .5, M(C('#a65a52'), { metalness:.5, roughness:.3 }), 0, .95, .2, g);
     box(.32, .12, .6, M('#1a202c'), 0, .95, -.35, g);
     const hb = cyl(.03, .03, .8, M('#cbd5e0', { metalness:.8 }), 0, 1.2, .6, 6, g); hb.rotation.z = Math.PI/2;
   });
@@ -1546,7 +1586,7 @@ function build3D(){
     const pad = cyl(2.4, 2.4, .05, M('#4a5568'), hx, .03, hz, 40); pad.castShadow = false;
     box(.25, .06, 1.6, white, hx - .45, .07, hz); box(.25, .06, 1.6, white, hx + .45, .07, hz); box(.9, .06, .25, white, hx, .07, hz);
     const g = new THREE.Group(); g.position.set(hx, 2.6, hz); g.rotation.y = .7; cur.add(g);
-    const hm = M('#4a6d8c', { metalness:.4, roughness:.35 });
+    const hm = M(C('#4a6d8c'), { metalness:.4, roughness:.35 });
     const b = sph(.9, hm, 0, 0, 0, g); b.scale.set(1, .85, 1.5);
     const cab = sph(.6, M('#bfe3ff', { roughness:.1, metalness:.5 }), 0, .15, .85, g); cab.scale.set(1, .8, .8);
     const tl = cyl(.12, .25, 2.6, hm, 0, .2, -2.1, 10, g); tl.rotation.x = Math.PI/2;
@@ -1563,10 +1603,10 @@ function build3D(){
     const nose = cyl(0, .07, .35, M('#f6893b'), sx, 2.7, sz + .55, 8); nose.rotation.x = Math.PI/2;
     sph(.05, dark, sx - .14, 2.82, sz + .37); sph(.05, dark, sx + .14, 2.82, sz + .37);
     cyl(.32, .32, .05, dark, sx, 3.05, sz, 16); cyl(.22, .22, .45, dark, sx, 3.28, sz, 16);
-    const sc = add(new THREE.Mesh(new THREE.TorusGeometry(.4, .08, 6, 16), M('#e53e3e'))); sc.rotation.x = Math.PI/2; sc.position.set(sx, 2.35, sz);
+    const sc = add(new THREE.Mesh(new THREE.TorusGeometry(.4, .08, 6, 16), M(C('#e53e3e')))); sc.rotation.x = Math.PI/2; sc.position.set(sx, 2.35, sz);
   });
   item('xmastree', -2.8, 7.2, () => {
-    const tx = -2.8, tz = 7.2, tg = M('#1f6f3a', { roughness:.9 });
+    const tx = -2.8, tz = 7.2, tg = M(C('#1f6f3a'), { roughness:.9 });
     cyl(.15, .2, .6, wood, tx, .3, tz, 8);
     cyl(0, 1.25, 1.4, tg, tx, 1.2, tz, 12); cyl(0, 1, 1.3, tg, tx, 1.85, tz, 12); cyl(0, .7, 1.1, tg, tx, 2.5, tz, 12);
     sph(.17, M('#ffd54a', { emissive:'#ffc400', emissiveIntensity:1 }), tx, 3.12, tz);
