@@ -76,6 +76,7 @@
   .optbtn.hintme{animation:pulse 1s infinite}
   .ptext{font-size:1.9rem;font-weight:700;text-align:center;line-height:1.5}
   .gap{display:inline-block;min-width:4.5rem;border-bottom:4px dashed #2c7a7b;color:#2c7a7b;text-align:center;padding:0 .3rem}
+  .gap.gsm{min-width:2.5rem;font-size:1rem}
   .gap.filled{border-bottom-style:solid;background:#c6f6d5;border-radius:8px 8px 0 0}
   .xtr{margin-top:.4rem;padding-top:.35rem;border-top:1px dashed rgba(0,0,0,.2);color:#4a5568;font-size:.88rem}
   .xtr[dir=rtl]{font-size:1rem;text-align:right}
@@ -479,6 +480,16 @@ function updateFieldTrans(){
 }
 function updateSentTrans(){
   const box = $('sentTrans'); if (!box) return;
+  if (level === 'P'){
+    const t = prep && prep.tasks[prep.i], m = t && PREP_TR[t.text], L = LANGS[save.lang];
+    const show = save.showTrans && m && m[save.lang];
+    box.classList.toggle('hidden', !show);
+    if (show){
+      const txt = esc(m[save.lang]).replace('___', '<span class="gap gsm">?</span>');
+      box.innerHTML = `<span class="stl">🌍 Übersetzung:</span> <span class="stt" ${L.rtl ? 'dir="rtl"' : ''}>${txt}</span>`;
+    }
+    return;
+  }
   const L = LANGS[save.lang], on = save.showTrans && level !== 'P' && curSi >= 0 && SENT_TR[curSi];
   box.classList.toggle('hidden', !on);
   if (!on) return;
@@ -845,6 +856,29 @@ const PREP_GAPS = [
   ['___ zwei Jahren lerne ich Deutsch.',    'Seit',  ['Ohne','Gegen','Aus']],
   ['Die Schule beginnt ___ acht Uhr.',      'um',    ['durch','ohne','aus']]
 ];
+// Übersetzungen der Präpositions-Aufgaben – die Präposition ist auch hier eine Lücke
+// (Russisch: Nomen in Grundform in Klammern, damit die Endung nichts verrät)
+const PREP_TR = {
+  'Die Katze sitzt ___ dem Tisch.':        { en:'The cat is sitting ___ the table.', ru:'Кошка сидит ___ (стол).', ar:'القطة تجلس ___ الطاولة.' },
+  'Die Katze schläft ___ dem Tisch.':      { en:'The cat is sleeping ___ the table.', ru:'Кошка спит ___ (стол).', ar:'القطة تنام ___ الطاولة.' },
+  'Der Hund steht ___ dem Haus.':          { en:'The dog is standing ___ the house.', ru:'Собака стоит ___ (дом).', ar:'الكلب يقف ___ البيت.' },
+  'Die Katze versteckt sich ___ dem Baum.':{ en:'The cat is hiding ___ the tree.', ru:'Кошка прячется ___ (дерево).', ar:'القطة تختبئ ___ الشجرة.' },
+  'Die Lampe hängt ___ dem Tisch.':        { en:'The lamp is hanging ___ the table.', ru:'Лампа висит ___ (стол).', ar:'المصباح معلّق ___ الطاولة.' },
+  'Die Katze sitzt ___ der Kiste.':        { en:'The cat is sitting ___ the box.', ru:'Кошка сидит ___ (коробка).', ar:'القطة تجلس ___ الصندوق.' },
+  'Die Katze sitzt ___ den Bäumen.':       { en:'The cat is sitting ___ the trees.', ru:'Кошка сидит ___ (деревья).', ar:'القطة تجلس ___ الشجرتين.' },
+  'Das Bild hängt ___ der Wand.':          { en:'The picture is hanging ___ the wall.', ru:'Картина висит ___ (стена).', ar:'الصورة معلّقة ___ الجدار.' },
+  'Ich fahre ___ dem Fahrrad zur Schule.': { en:'I ride to school ___ the bike.', ru:'Я еду в школу ___ (велосипед).', ar:'أذهب إلى المدرسة ___ الدرّاجة.' },
+  'Das Geschenk ist ___ dich.':            { en:'The present is ___ you.', ru:'Подарок ___ (ты).', ar:'الهدية ___ (أنت).' },
+  'Wir laufen ___ den Wald.':              { en:'We walk ___ the forest.', ru:'Мы идём ___ (лес).', ar:'نمشي ___ الغابة.' },
+  'Ich trinke Tee ___ Zucker.':            { en:'I drink tea ___ sugar.', ru:'Я пью чай ___ (сахар).', ar:'أشرب الشاي ___ سكّر.' },
+  '___ dem Essen putze ich mir die Zähne.':{ en:'___ the meal, I brush my teeth.', ru:'___ (еда) я чищу зубы.', ar:'___ الأكل أنظّف أسناني.' },
+  'Das Auto fährt ___ den Baum.':          { en:'The car drives ___ the tree.', ru:'Машина едет ___ (дерево).', ar:'السيارة تسير ___ الشجرة.' },
+  'Ich wohne ___ meiner Oma.':             { en:'I live ___ my grandma.', ru:'Я живу ___ (моя бабушка).', ar:'أسكن ___ جدّتي.' },
+  'Der Saft ist ___ Orangen gemacht.':     { en:'The juice is made ___ oranges.', ru:'Сок сделан ___ (апельсины).', ar:'العصير مصنوع ___ البرتقال.' },
+  'Ich bekomme einen Brief ___ meinem Freund.': { en:'I get a letter ___ my friend.', ru:'Я получаю письмо ___ (мой друг).', ar:'أحصل على رسالة ___ صديقي.' },
+  '___ zwei Jahren lerne ich Deutsch.':    { en:'I have been learning German ___ two years.', ru:'___ (два года) я учу немецкий.', ar:'أتعلّم الألمانية ___ سنتين.' },
+  'Die Schule beginnt ___ acht Uhr.':      { en:'School starts ___ eight o’clock.', ru:'Школа начинается ___ (восемь часов).', ar:'تبدأ المدرسة ___ الساعة الثامنة.' }
+};
 const PREP_ROUND = 8;
 let prep = null;   // { tasks, i, tries, earned, perfect }
 
@@ -889,6 +923,7 @@ function loadPrepTask(){
   const gap = '<span class="gap" id="gap">?</span>';
   $('sentence').innerHTML = `<div style="width:100%">${t.pic ? prepScene(t.pic) : ''}
     <div class="ptext">${esc(t.text).replace('___', gap)}</div></div>`;
+  updateSentTrans();
   const f = $('fields'); f.innerHTML = ''; f.classList.add('optgrid');
   for (const o of t.options){
     const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
