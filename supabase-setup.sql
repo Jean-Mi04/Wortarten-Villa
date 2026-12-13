@@ -17,7 +17,8 @@ alter table public.villa_codes enable row level security;
 alter table public.villas enable row level security;
 -- Zugriff nur über die Funktionen villa_login, villa_save, villa_list (mit gültigem Code).
 
+-- Spalten: code, name, class_code, start_pw (Einmalpasswort), pw_hash (eigenes Passwort, leer = noch keins)
 -- Neue Codes anlegen (Beispiel):
 -- insert into public.villa_codes (code, name, class_code) values
---   ('TIGER-4821', 'Ali', '5b'),
+--   insert into public.villa_codes (code, name, class_code, start_pw) values ('TIGER27', 'Tiger 27', 'wortarten', 'k4m9xa');
 --   ('PANDA-1937', 'Mia', '5b');

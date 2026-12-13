@@ -1485,7 +1485,7 @@ function showLogin(msg){
     Dann wird deine Villa gespeichert, du kannst auf jedem Gerät weiterspielen und die Villen deiner Klasse besuchen.</p>
     <div class="cform">
       <label>Code<br><input id="pCode" maxlength="20" autocomplete="username" autocapitalize="characters" placeholder="z. B. Affe1" style="font-size:1.3rem"></label>
-      <label>Passwort <small>(beim allerersten Mal leer lassen)</small><br><input id="pPass" type="password" maxlength="40" autocomplete="current-password" style="font-size:1.3rem"></label>
+      <label>Passwort <small>(beim ersten Mal: Startpasswort vom Kärtchen)</small><br><input id="pPass" type="password" maxlength="40" autocomplete="current-password" style="font-size:1.3rem"></label>
       <button class="big" id="pJoin">Anmelden</button>
       <div id="pErr" style="color:#c53030;font-weight:700">${msg || ''}</div>
     </div>`;
@@ -1499,7 +1499,7 @@ function showLogin(msg){
       const row = data && data[0];
       if (!row || row.status === 'unknown'){ $('pErr').textContent = 'Diesen Code gibt es nicht. Prüfe die Schreibweise.'; return; }
       if (row.status === 'wrong'){ $('pErr').textContent = 'Das Passwort stimmt nicht. Wenn du es vergessen hast, frag deine Lehrkraft.'; return; }
-      if (row.status === 'set_password'){ showSetPassword(code, row); return; }
+      if (row.status === 'set_password'){ showSetPassword(code, row, pass); return; }
       finishLogin(code, pass, row);
     } catch(e){ $('pErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
   };
@@ -1529,12 +1529,12 @@ function passForm(title, intro, needOld, onOk, onCancel){
   setTimeout(() => $(needOld ? 'pOld' : 'pNew1').focus(), 50);
 }
 
-function showSetPassword(code, row){
-  passForm(`Willkommen, ${esc(row.name)}! 🎉`, 'Wähle jetzt dein <b>eigenes Passwort</b>. Merke es dir gut – du brauchst es bei jeder Anmeldung. Verrate es niemandem!', false,
+function showSetPassword(code, row, startPass){
+  passForm(`Willkommen, ${esc(row.name)}! 🎉`, 'Das Startpasswort gilt nur einmal. Wähle jetzt dein <b>eigenes Passwort</b>. Merke es dir gut – du brauchst es bei jeder Anmeldung. Verrate es niemandem!', false,
     async (old, pass) => {
-      const { data, error } = await cloud().rpc('villa_set_password', { p_code:code, p_old:'', p_new:pass });
+      const { data, error } = await cloud().rpc('villa_set_password', { p_code:code, p_old:startPass, p_new:pass });
       if (error) throw error;
-      if (!data) throw new Error('Das hat nicht geklappt. Vielleicht hat schon jemand ein Passwort für diesen Code gewählt – frag deine Lehrkraft.');
+      if (!data) throw new Error('Das hat nicht geklappt. Frag deine Lehrkraft.');
       const r2 = await cloud().rpc('villa_login', { p_code:code, p_pass:pass });
       if (r2.error) throw r2.error;
       finishLogin(code, pass, r2.data[0]);
