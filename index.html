@@ -830,16 +830,17 @@ function sentenceDone(){
 
 /* ================= Präpositionen-Training ================= */
 // Bild-Aufgaben: wo ist das Tier/Ding? (scene = welches Bild gezeichnet wird)
+// not = Präpositionen, die man bei diesem Bild auch sehen könnte – sie werden nicht als falsche Antwort angeboten
 const PREP_PICS = [
-  { scene:'auf',      text:'Die Katze sitzt ___ dem Tisch.',        answer:'auf' },
-  { scene:'unter',    text:'Die Katze schläft ___ dem Tisch.',      answer:'unter' },
-  { scene:'neben',    text:'Die Katze sitzt ___ dem Tisch.',        answer:'neben' },
-  { scene:'vor',      text:'Der Hund steht ___ dem Haus.',          answer:'vor' },
-  { scene:'hinter',   text:'Die Katze versteckt sich ___ dem Baum.',answer:'hinter' },
-  { scene:'ueber',    text:'Die Lampe hängt ___ dem Tisch.',        answer:'über' },
-  { scene:'in',       text:'Die Katze sitzt ___ der Kiste.',        answer:'in' },
-  { scene:'zwischen', text:'Die Katze sitzt ___ den Bäumen.',       answer:'zwischen' },
-  { scene:'an',       text:'Das Bild hängt ___ der Wand.',          answer:'an' }
+  { scene:'auf',      text:'Die Katze sitzt ___ dem Tisch.',        answer:'auf',      not:['über','an'] },
+  { scene:'unter',    text:'Die Katze schläft ___ dem Tisch.',      answer:'unter',    not:['vor','hinter'] },
+  { scene:'neben',    text:'Die Katze sitzt ___ dem Tisch.',        answer:'neben',    not:['vor','hinter','an'] },
+  { scene:'vor',      text:'Der Hund steht ___ dem Haus.',          answer:'vor',      not:['neben','an'] },
+  { scene:'hinter',   text:'Die Katze versteckt sich ___ dem Baum.',answer:'hinter',   not:['neben','an'] },
+  { scene:'ueber',    text:'Die Lampe hängt ___ dem Tisch.',        answer:'über',     not:['auf','an'] },
+  { scene:'in',       text:'Die Katze sitzt ___ der Kiste.',        answer:'in',       not:['auf','hinter','an'] },
+  { scene:'zwischen', text:'Die Katze sitzt ___ den Bäumen.',       answer:'zwischen', not:['neben','vor','hinter'] },
+  { scene:'an',       text:'Das Bild hängt ___ der Wand.',          answer:'an',       not:['auf','über','in','vor','neben'] }
 ];
 const PREP_PIC_SET = ['auf','unter','neben','vor','hinter','über','in','zwischen','an'];
 // Lückensätze: [Satz, richtige Präposition, falsche Auswahlmöglichkeiten]
@@ -892,8 +893,8 @@ function prepScene(sc){
     case 'auf':    g += table + E('🐱', 160, 78, 38); break;
     case 'unter':  g += table + E('🐱', 160, 138, 34); break;
     case 'neben':  g += table + E('🐱', 260, 138, 38); break;
-    case 'vor':    g += E('🏠', 160, 92, 110) + E('🐕', 175, 150, 46); break;
-    case 'hinter': g += E('🐱', 214, 74, 32) + E('🌳', 160, 104, 104); break;
+    case 'vor':    g += E('🏠', 160, 84, 100) + E('🐕', 160, 140, 62); break;
+    case 'hinter': g += E('🐱', 188, 122, 42) + `<rect x="133" y="60" width="52" height="98" rx="6" fill="#7a5235"/><ellipse cx="159" cy="52" rx="72" ry="42" fill="#6f9a57"/>`; break;
     case 'ueber':  g += table + `<line x1="160" y1="0" x2="160" y2="34" stroke="#555" stroke-width="2"/>` + E('💡', 160, 48, 34); break;
     case 'in':     g += E('🐱', 160, 108, 40) + `<rect x="120" y="112" width="80" height="46" fill="#c9954f" stroke="#8b5a2b" stroke-width="3"/><path d="M120 112 l-16 -14 M200 112 l16 -14" stroke="#8b5a2b" stroke-width="4"/>`; break;
     case 'zwischen': g += E('🌳', 85, 105, 90) + E('🌳', 235, 105, 90) + E('🐱', 160, 140, 36); break;
@@ -905,7 +906,7 @@ function prepScene(sc){
 function startPrep(){
   level = 'P'; curSi = -1;
   const pics = shuffle(PREP_PICS).slice(0, 5).map(p => {
-    const wrong = shuffle(PREP_PIC_SET.filter(x => x !== p.answer)).slice(0, 3);
+    const wrong = shuffle(PREP_PIC_SET.filter(x => x !== p.answer && !(p.not || []).includes(x))).slice(0, 3);
     return { pic:p.scene, text:p.text, answer:p.answer, options:shuffle([p.answer, ...wrong]) };
   });
   const gaps = shuffle(PREP_GAPS).slice(0, PREP_ROUND - 5).map(([t, a, w]) => ({ text:t, answer:a, options:shuffle([a, ...w]) }));
