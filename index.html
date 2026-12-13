@@ -364,7 +364,24 @@ const SENTENCES = [
    ['schnellen','A','quick','سريعة','быстрый'],['Schritten','N','steps','خطوات','шаги'],['durch','PRAE','through','عبر','через'],['den','ART'],
    ['Park','N','park','حديقة','парк'],'.'],
   [['Ich','PRO','I','أنا','я'],['schreibe','V','write','أكتب','пишу'],['nach','PRAE','after','بعد','после'],['dem','ART'],
-   ['Frühstück','N','breakfast','فطور','завтрак'],['einen','ART'],['Brief','N','letter','رسالة','письмо'],'.']
+   ['Frühstück','N','breakfast','فطور','завтрак'],['einen','ART'],['Brief','N','letter','رسالة','письмо'],'.'],
+  // Umgestellte Sätze (gleiche Satzglieder, andere Reihenfolge)
+  [['Frisches','A','fresh','طازج','свежий'],['Brot','N','bread','خبز','хлеб'],['backt','V','bakes','يخبز','печёт'],['der','ART'],['Bäcker','N','baker','خبّاز','пекарь'],'.'],
+  [['Dem','ART'],['kranken','A','sick','مريض','больной'],['Kind','N','child','طفل','ребёнок'],['hilft','V','helps','تساعد','помогает'],['die','ART'],['Ärztin','N','doctor','طبيبة','врач'],'.'],
+  [['An','PRAE','on','على','на'],['die','ART'],['Tafel','N','board','سبّورة','доска'],['schreibt','V','writes','تكتب','пишет'],['die','ART'],['Lehrerin','N','teacher','معلّمة','учительница'],'.'],
+  [['Das','ART'],['alte','A','old','قديم','старый'],['Auto','N','car','سيارة','машина'],['repariert','V','repairs','يُصلح','ремонтирует'],['er','PRO','he','هو','он'],'.'],
+  [['Unter','PRAE','under','تحت','под'],['dem','ART'],['Tisch','N','table','طاولة','стол'],['schläft','V','sleeps','ينام','спит'],['der','ART'],['Hund','N','dog','كلب','собака'],'.'],
+  [['Bunte','A','colourful','ملوّن','разноцветный'],['Blumen','N','flowers','أزهار','цветы'],['und','KONJ','and','و','и'],['Bäume','N','trees','أشجار','деревья'],['pflanzt','V','plants','يزرع','сажает'],['der','ART'],['Gärtner','N','gardener','بستاني','садовник'],'.'],
+  [['In','PRAE','in','في','в'],['einer','ART'],['großen','A','big','كبير','большой'],['Werkstatt','N','workshop','ورشة','мастерская'],['arbeitet','V','works','تعمل','работает'],['die','ART'],['Mechanikerin','N','mechanic','ميكانيكية','механик'],'.'],
+  [['Mit','PRAE','with','بـ / مع','с'],['einem','ART'],['Messer','N','knife','سكّين','нож'],['schneidet','V','cuts','يقطّع','режет'],['der','ART'],['Koch','N','cook','طبّاخ','повар'],['die','ART'],['Tomaten','N','tomatoes','طماطم','помидоры'],'.'],
+  [['Nach','PRAE','after','بعد','после'],['dem','ART'],['Sport','N','sport','رياضة','спорт'],['trinke','V','drink','أشرب','пью'],['ich','PRO','I','أنا','я'],['kaltes','A','cold','بارد','холодный'],['Wasser','N','water','ماء','вода'],'.'],
+  [['Auf','PRAE','onto','على','на'],['das','ART'],['Sofa','N','sofa','أريكة','диван'],['springt','V','jumps','تقفز','прыгает'],['die','ART'],['Katze','N','cat','قطة','кошка'],'.'],
+  [['Uns','PRO','us','لنا','нам'],['gibt','V','gives','تعطي','даёт'],['die','ART'],['Verkäuferin','N','shop assistant','بائعة','продавщица'],['frisches','A','fresh','طازج','свежий'],['Obst','N','fruit','فاكهة','фрукты'],'.'],
+  [['In','PRAE','in','في','на'],['der','ART'],['Pause','N','break','استراحة','перемена'],['essen','V','eat','يأكلون','едят'],['die','ART'],['Kinder','N','children','أطفال','дети'],['einen','ART'],['Apfel','N','apple','تفاحة','яблоко'],'.'],
+  [['Auf','PRAE','on','في','на'],['dem','ART'],['Feld','N','field','حقل','поле'],['arbeitet','V','works','يعمل','работает'],['der','ART'],['Bauer','N','farmer','مزارع','фермер'],['mit','PRAE','with','بـ','с'],['großer','A','great','كبير','большой'],['Freude','N','joy','فرح','радость'],'.'],
+  [['In','PRAE','in','في','в'],['der','ART'],['Nacht','N','night','ليل','ночь'],['fliegt','V','flies','تطير','летит'],['die','ART'],['Pilotin','N','pilot','طيّارة','пилот'],['über','PRAE','over','فوق','над'],['das','ART'],['Meer','N','sea','بحر','море'],'.'],
+  [['Vor','PRAE','before','قبل','перед'],['dem','ART'],['Mittagessen','N','lunch','غداء','обед'],['bringt','V','brings','يُحضر','приносит'],['uns','PRO','us','لنا','нам'],['der','ART'],['Postbote','N','postman','ساعي البريد','почтальон'],['ein','ART'],['Paket','N','parcel','طرد','посылка'],'.'],
+  [['Einen','ART'],['Brief','N','letter','رسالة','письмо'],['schreibe','V','write','أكتب','пишу'],['ich','PRO','I','أنا','я'],['nach','PRAE','after','بعد','после'],['dem','ART'],['Frühstück','N','breakfast','فطور','завтрак'],'.']
 ];
 
 // Stufe 4 + 5: Satzglieder je Satz (Nummer des Satzes oben, ab 0) – [Satzglied, Anzahl Wörter]
@@ -392,7 +409,23 @@ const SATZGLIEDER = {
   22:[['S',2],['P',1],['ADVZ',3],['ADVO',3]],
   23:[['S',2],['P',1],['DO',1],['ADVZ',3],['AO',2]],
   24:[['S',2],['P',1],['ADVA',3],['ADVO',3]],
-  25:[['S',1],['P',1],['ADVZ',3],['AO',2]]
+  25:[['S',1],['P',1],['ADVZ',3],['AO',2]],
+  26:[['AO',2],['P',1],['S',2]],
+  27:[['DO',3],['P',1],['S',2]],
+  28:[['ADVO',3],['P',1],['S',2]],
+  29:[['AO',3],['P',1],['S',1]],
+  30:[['ADVO',3],['P',1],['S',2]],
+  31:[['AO',4],['P',1],['S',2]],
+  32:[['ADVO',4],['P',1],['S',2]],
+  33:[['ADVA',3],['P',1],['S',2],['AO',2]],
+  34:[['ADVZ',3],['P',1],['S',1],['AO',2]],
+  35:[['ADVO',3],['P',1],['S',2]],
+  36:[['DO',1],['P',1],['S',2],['AO',2]],
+  37:[['ADVZ',3],['P',1],['S',2],['AO',2]],
+  38:[['ADVO',3],['P',1],['S',2],['ADVA',3]],
+  39:[['ADVZ',3],['P',1],['S',2],['ADVO',3]],
+  40:[['ADVZ',3],['P',1],['DO',1],['S',2],['AO',2]],
+  41:[['AO',2],['P',1],['S',1],['ADVZ',3]]
 };
 
 // Übersetzte Erklärungen für die Felder (werden unter dem deutschen Text gezeigt)
@@ -476,6 +509,22 @@ const SENT_TR = [
   { en:'The pilot flies over the sea at night.', ru:'Лётчица ночью летит над морем.', ar:'الطيّارة تطير فوق البحر في الليل.' },
   { en:'The postman brings us a parcel before lunch.', ru:'Почтальон приносит нам посылку перед обедом.', ar:'ساعي البريد يُحضر لنا طردًا قبل الغداء.' },
   { en:'The athlete runs through the park with quick steps.', ru:'Спортсменка быстрыми шагами бежит через парк.', ar:'الرياضية تجري بخطوات سريعة عبر الحديقة.' },
+  { en:'I write a letter after breakfast.', ru:'После завтрака я пишу письмо.', ar:'أكتب رسالة بعد الفطور.' },
+  { en:'The baker bakes fresh bread.', ru:'Пекарь печёт свежий хлеб.', ar:'الخبّاز يخبز خبزًا طازجًا.' },
+  { en:'The doctor helps the sick child.', ru:'Врач помогает больному ребёнку.', ar:'الطبيبة تساعد الطفل المريض.' },
+  { en:'The teacher writes on the board.', ru:'Учительница пишет на доске.', ar:'المعلّمة تكتب على السبّورة.' },
+  { en:'He repairs the old car.', ru:'Он ремонтирует старую машину.', ar:'هو يُصلح السيارة القديمة.' },
+  { en:'The dog sleeps under the table.', ru:'Собака спит под столом.', ar:'الكلب ينام تحت الطاولة.' },
+  { en:'The gardener plants colourful flowers and trees.', ru:'Садовник сажает разноцветные цветы и деревья.', ar:'البستاني يزرع أزهارًا ملوّنة وأشجارًا.' },
+  { en:'The mechanic works in a big workshop.', ru:'Механик работает в большой мастерской.', ar:'الميكانيكية تعمل في ورشة كبيرة.' },
+  { en:'The cook cuts the tomatoes with a knife.', ru:'Повар режет помидоры ножом.', ar:'الطبّاخ يقطّع الطماطم بسكين.' },
+  { en:'I drink cold water after sport.', ru:'Я пью холодную воду после спорта.', ar:'أشرب ماءً باردًا بعد الرياضة.' },
+  { en:'The cat jumps onto the sofa.', ru:'Кошка прыгает на диван.', ar:'القطة تقفز على الأريكة.' },
+  { en:'The shop assistant gives us fresh fruit.', ru:'Продавщица даёт нам свежие фрукты.', ar:'البائعة تعطينا فاكهة طازجة.' },
+  { en:'The children eat an apple at break.', ru:'Дети едят яблоко на перемене.', ar:'الأطفال يأكلون تفاحة في الاستراحة.' },
+  { en:'The farmer works in the field with great joy.', ru:'Фермер с большой радостью работает в поле.', ar:'المزارع يعمل في الحقل بفرح كبير.' },
+  { en:'The pilot flies over the sea at night.', ru:'Лётчица ночью летит над морем.', ar:'الطيّارة تطير فوق البحر في الليل.' },
+  { en:'The postman brings us a parcel before lunch.', ru:'Почтальон приносит нам посылку перед обедом.', ar:'ساعي البريد يُحضر لنا طردًا قبل الغداء.' },
   { en:'I write a letter after breakfast.', ru:'После завтрака я пишу письмо.', ar:'أكتب رسالة بعد الفطور.' }
 ];
 let curSi = -1;
