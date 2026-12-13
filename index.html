@@ -77,6 +77,11 @@
   .ptext{font-size:1.9rem;font-weight:700;text-align:center;line-height:1.5}
   .gap{display:inline-block;min-width:4.5rem;border-bottom:4px dashed #2c7a7b;color:#2c7a7b;text-align:center;padding:0 .3rem}
   .gap.filled{border-bottom-style:solid;background:#c6f6d5;border-radius:8px 8px 0 0}
+  .xtr{margin-top:.4rem;padding-top:.35rem;border-top:1px dashed rgba(0,0,0,.2);color:#4a5568;font-size:.88rem}
+  .xtr[dir=rtl]{font-size:1rem;text-align:right}
+  #sentTrans{margin-top:.6rem;padding:.45rem .7rem;background:#fff7dd;border-radius:12px;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  #sentTrans .stl{font-size:.85rem;opacity:.7;font-weight:700}
+  #sentTrans .stt{font-size:1.2rem;font-weight:700}
   #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#b07d00;pointer-events:none;animation:fly 1s forwards}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
@@ -157,6 +162,7 @@
   <div id="sentenceCard">
     <div class="label" id="taskLabel"></div>
     <div id="sentence"></div>
+    <div id="sentTrans" class="hidden"></div>
   </div>
   <div id="transBar"></div>
   <div id="fields"></div>
@@ -372,6 +378,116 @@ const SATZGLIEDER = {
   25:[['S',1],['P',1],['ADVZ',3],['AO',2]]
 };
 
+// Übersetzte Erklärungen für die Felder (werden unter dem deutschen Text gezeigt)
+const TYPES_TR = {
+  en: {
+    N:'Noun: people, animals, plants and things. In German, nouns start with a capital letter. You can put der, die or das in front.',
+    V:'Verb: says what someone does or what happens: laufen (run), essen (eat), ist (is) …',
+    A:'Adjective: says what something is like: groß (big), rot (red), müde (tired) … Question: Wie ist es? (What is it like?)',
+    ART:'Article: stands in front of the noun and goes with it: der, die, das (the), ein, eine (a) …',
+    PRO:'Pronoun: stands for a noun: ich (I), du (you), er (he), sie (she), wir (we) …',
+    PRAE:'Preposition: shows where or when something is: auf (on), unter (under), mit (with), vor (in front of / before), nach (after), in (in) …',
+    KONJ:'Conjunction: joins words or parts of a sentence: und (and), aber (but), weil (because), oder (or) …',
+    S:'Subject: Who or what does something? Example: (Who?) Der Hund schläft. = The dog is sleeping.',
+    P:'Predicate: the verb in the sentence. It says what someone does or what happens.',
+    AO:'Accusative object: Question: Whom or what …? Example: Er liest (what?) ein Buch. = He reads a book.',
+    DO:'Dative object: Question: To whom …? Example: Sie hilft (whom?) dem Kind. = She helps the child.',
+    ADV:'Adverbial: says where, when, how or with what something happens.',
+    ADVO:'Adverbial of place: says where something happens or where it goes. Example: Der Hund schläft (where?) unter dem Tisch. = The dog sleeps under the table.',
+    ADVZ:'Adverbial of time: says when something happens. Example: Ich trinke (when?) nach dem Sport Wasser. = I drink water after sport.',
+    ADVA:'Adverbial of manner: says how or with what something happens. Example: Er schneidet (with what?) mit einem Messer. = He cuts with a knife.'
+  },
+  ru: {
+    N:'Существительное: люди, животные, растения и предметы. В немецком существительные пишутся с большой буквы. Перед ними можно поставить der, die или das.',
+    V:'Глагол: говорит, что кто-то делает или что происходит: laufen (бегать), essen (есть), ist (есть, является) …',
+    A:'Прилагательное: говорит, какой предмет: groß (большой), rot (красный), müde (усталый) … Вопрос: Wie ist es? (Какой он?)',
+    ART:'Артикль: стоит перед существительным и сопровождает его: der, die, das, ein, eine … В русском языке артиклей нет.',
+    PRO:'Местоимение: стоит вместо существительного: ich (я), du (ты), er (он), sie (она), wir (мы) …',
+    PRAE:'Предлог: показывает, где или когда что-то происходит: auf (на), unter (под), mit (с), vor (перед), nach (после), in (в) …',
+    KONJ:'Союз: соединяет слова или части предложения: und (и), aber (но), weil (потому что), oder (или) …',
+    S:'Подлежащее: кто или что что-то делает? Пример: (Кто?) Der Hund schläft. = Собака спит.',
+    P:'Сказуемое: глагол в предложении. Оно говорит, что кто-то делает или что происходит.',
+    AO:'Прямое дополнение (аккузатив): вопрос «кого? что?». Пример: Er liest (что?) ein Buch. = Он читает книгу.',
+    DO:'Косвенное дополнение (датив): вопрос «кому?». Пример: Sie hilft (кому?) dem Kind. = Она помогает ребёнку.',
+    ADV:'Обстоятельство: говорит, где, когда, как или чем что-то происходит.',
+    ADVO:'Обстоятельство места: где что-то происходит или куда. Пример: Der Hund schläft (где?) unter dem Tisch. = Собака спит под столом.',
+    ADVZ:'Обстоятельство времени: когда что-то происходит. Пример: Ich trinke (когда?) nach dem Sport Wasser. = Я пью воду после спорта.',
+    ADVA:'Обстоятельство образа действия: как или чем что-то происходит. Пример: Er schneidet (чем?) mit einem Messer. = Он режет ножом.'
+  },
+  ar: {
+    N:'الاسم: أشخاص وحيوانات ونباتات وأشياء. في الألمانية يُكتب الاسم بحرف كبير. يمكن وضع der أو die أو das قبله.',
+    V:'الفعل: يقول ماذا يفعل شخص ما أو ماذا يحدث: laufen (يجري)، essen (يأكل)، ist (يكون) …',
+    A:'الصفة: تقول كيف يكون الشيء: groß (كبير)، rot (أحمر)، müde (متعب) … السؤال: Wie ist es؟ (كيف هو؟)',
+    ART:'الأداة: تقف قبل الاسم وترافقه: der، die، das (الـ)، ein، eine …',
+    PRO:'الضمير: يقوم مقام الاسم: ich (أنا)، du (أنتَ)، er (هو)، sie (هي)، wir (نحن) …',
+    PRAE:'حرف الجر: يبيّن أين أو متى يكون الشيء: auf (على)، unter (تحت)، mit (مع)، vor (أمام / قبل)، nach (بعد)، in (في) …',
+    KONJ:'حرف الربط: يربط الكلمات أو أجزاء الجملة: und (و)، aber (لكن)، weil (لأنّ)، oder (أو) …',
+    S:'الفاعل: مَن أو ما الذي يفعل شيئًا؟ مثال: Der Hund schläft. = الكلب ينام. السؤال: مَن ينام؟ ← der Hund',
+    P:'المُسنَد: الفعل في الجملة. يقول ماذا يفعل شخص ما أو ماذا يحدث.',
+    AO:'المفعول به المباشر (Akkusativ): السؤال: مَن أو ماذا …؟ مثال: Er liest ein Buch. = هو يقرأ كتابًا. السؤال: ماذا يقرأ؟ ← ein Buch',
+    DO:'المفعول به غير المباشر (Dativ): السؤال: لِمَن …؟ مثال: Sie hilft dem Kind. = هي تساعد الطفل. السؤال: مَن تساعد؟ ← dem Kind',
+    ADV:'الظرف: يقول أين أو متى أو كيف أو بماذا يحدث الشيء.',
+    ADVO:'ظرف المكان: يقول أين يحدث الشيء أو إلى أين. مثال: Der Hund schläft unter dem Tisch. = الكلب ينام تحت الطاولة. السؤال: أين؟ ← unter dem Tisch',
+    ADVZ:'ظرف الزمان: يقول متى يحدث الشيء. مثال: Ich trinke nach dem Sport Wasser. = أشرب الماء بعد الرياضة. السؤال: متى؟ ← nach dem Sport',
+    ADVA:'ظرف الطريقة: يقول كيف أو بماذا يحدث الشيء. مثال: Er schneidet mit einem Messer. = هو يقطع بسكين. السؤال: بماذا؟ ← mit einem Messer'
+  }
+};
+// Ganze Sätze übersetzt (gleiche Reihenfolge wie SENTENCES)
+const SENT_TR = [
+  { en:'The baker bakes fresh bread.', ru:'Пекарь печёт свежий хлеб.', ar:'الخبّاز يخبز خبزًا طازجًا.' },
+  { en:'The doctor helps the sick child.', ru:'Врач помогает больному ребёнку.', ar:'الطبيبة تساعد الطفل المريض.' },
+  { en:'We play with the red ball.', ru:'Мы играем с красным мячом.', ar:'نحن نلعب بالكرة الحمراء.' },
+  { en:'The teacher writes on the board.', ru:'Учительница пишет на доске.', ar:'المعلّمة تكتب على السبّورة.' },
+  { en:'He repairs the old car.', ru:'Он ремонтирует старую машину.', ar:'هو يُصلح السيارة القديمة.' },
+  { en:'She cooks a tasty soup.', ru:'Она варит вкусный суп.', ar:'هي تطبخ حساءً لذيذًا.' },
+  { en:'The dog sleeps under the table.', ru:'Собака спит под столом.', ar:'الكلب ينام تحت الطاولة.' },
+  { en:'You paint a beautiful picture.', ru:'Ты рисуешь красивую картину.', ar:'أنتَ ترسم صورة جميلة.' },
+  { en:'The gardener plants colourful flowers and trees.', ru:'Садовник сажает разноцветные цветы и деревья.', ar:'البستاني يزرع أزهارًا ملوّنة وأشجارًا.' },
+  { en:'We study because the exam is difficult.', ru:'Мы учимся, потому что экзамен трудный.', ar:'نحن ندرس لأنّ الامتحان صعب.' },
+  { en:'You (all) wait in front of the small school.', ru:'Вы ждёте перед маленькой школой.', ar:'أنتم تنتظرون أمام المدرسة الصغيرة.' },
+  { en:'The mechanic works in a big workshop.', ru:'Механик работает в большой мастерской.', ar:'الميكانيكية تعمل في ورشة كبيرة.' },
+  { en:'The children are tired but happy.', ru:'Дети усталые, но счастливые.', ar:'الأطفال متعبون لكنّهم سعداء.' },
+  { en:'The cook cuts the tomatoes with a knife.', ru:'Повар режет помидоры ножом.', ar:'الطبّاخ يقطّع الطماطم بسكين.' },
+  { en:'I drink cold water after sport.', ru:'Я пью холодную воду после спорта.', ar:'أشرب ماءً باردًا بعد الرياضة.' },
+  { en:'The cat jumps onto the sofa.', ru:'Кошка прыгает на диван.', ar:'القطة تقفز على الأريكة.' },
+  { en:'He reads an exciting book.', ru:'Он читает интересную книгу.', ar:'هو يقرأ كتابًا مشوّقًا.' },
+  { en:'The shop assistant gives us fresh fruit.', ru:'Продавщица даёт нам свежие фрукты.', ar:'البائعة تعطينا فاكهة طازجة.' },
+  { en:'The children eat an apple at break.', ru:'Дети едят яблоко на перемене.', ar:'الأطفال يأكلون تفاحة في الاستراحة.' },
+  { en:'The painter paints the wall with a brush.', ru:'Маляр красит стену кистью.', ar:'الدهّان يدهن الجدار بفرشاة.' },
+  { en:'The students read exciting books after lessons.', ru:'Ученики читают интересные книги после уроков.', ar:'الطلاب يقرؤون كتبًا مشوّقة بعد الدروس.' },
+  { en:'The farmer works in the field with great joy.', ru:'Фермер с большой радостью работает в поле.', ar:'المزارع يعمل في الحقل بفرح كبير.' },
+  { en:'The pilot flies over the sea at night.', ru:'Лётчица ночью летит над морем.', ar:'الطيّارة تطير فوق البحر في الليل.' },
+  { en:'The postman brings us a parcel before lunch.', ru:'Почтальон приносит нам посылку перед обедом.', ar:'ساعي البريد يُحضر لنا طردًا قبل الغداء.' },
+  { en:'The athlete runs through the park with quick steps.', ru:'Спортсменка быстрыми шагами бежит через парк.', ar:'الرياضية تجري بخطوات سريعة عبر الحديقة.' },
+  { en:'I write a letter after breakfast.', ru:'После завтрака я пишу письмо.', ar:'أكتب رسالة بعد الفطور.' }
+];
+let curSi = -1;
+function sentenceText(si){ return SENTENCES[si].map(t => typeof t === 'string' ? t : t[0]).join(' ').replace(/ ([.,!?])/g, '$1'); }
+// in arabischem Text deutsche Wörter/Sätze als eigene Leserichtung abgrenzen
+function bidiLatin(t){
+  return t.replace(/[A-Za-zÄÖÜäöüß]+(?:[ ,]+[A-Za-zÄÖÜäöüß]+)*[.!?]?/g, m => '<bdi dir="ltr">' + m + '</bdi>');
+}
+function updateFieldTrans(){
+  const L = LANGS[save.lang], on = save.showTrans && level !== 'P';
+  document.querySelectorAll('.field').forEach(f => {
+    const x = f.querySelector('.xtr'); if (!x) return;
+    const t = (TYPES_TR[save.lang] || {})[f.dataset.type] || '';
+    if (L.rtl) x.innerHTML = bidiLatin(t); else x.textContent = t;
+    x.dir = L.rtl ? 'rtl' : 'ltr';
+    x.classList.toggle('hidden', !on || !t);
+  });
+}
+function updateSentTrans(){
+  const box = $('sentTrans'); if (!box) return;
+  const L = LANGS[save.lang], on = save.showTrans && level !== 'P' && curSi >= 0 && SENT_TR[curSi];
+  box.classList.toggle('hidden', !on);
+  if (!on) return;
+  const tr = SENT_TR[curSi][save.lang];
+  box.innerHTML = `<span class="stl">🌍 Ganzer Satz:</span> <span class="stt" ${L.rtl ? 'dir="rtl"' : ''}>${tr}</span>
+    <button class="speak" id="sSentDe">🔊 Deutsch</button><button class="speak" id="sSentTr">🔊 ${L.label.split(' ').slice(1).join(' ')}</button>`;
+  $('sSentDe').onclick = () => speak(sentenceText(curSi), 'de-DE');
+  $('sSentTr').onclick = () => speak(tr, L.voice);
+}
 const DEF_ART = ['der','die','das','dem','den','des'];
 function articleTrans(word, lang){
   const def = DEF_ART.includes(word.toLowerCase());
@@ -461,7 +577,8 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 function fillLangSel(sel){
   sel.innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
   sel.value = save.lang;
-  sel.onchange = () => { save.lang = sel.value; persist(); $('langSel').value = $('langSel2').value = save.lang; if (selected) showTrans(selected); };
+  sel.onchange = () => { save.lang = sel.value; persist(); $('langSel').value = $('langSel2').value = save.lang; if (selected) showTrans(selected);
+    updateFieldTrans(); updateSentTrans(); };
 }
 fillLangSel($('langSel')); fillLangSel($('langSel2'));
 
@@ -473,6 +590,7 @@ function applyTransSetting(){
   $('langSel').classList.toggle('hidden', !on);
   $('langSel2').classList.toggle('hidden', !on);
   $('transBar').classList.toggle('hidden', !on || level === 'P');
+  updateFieldTrans(); updateSentTrans();
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
@@ -532,15 +650,16 @@ function buildFields(){
     d.style.borderColor = T.color; d.style.background = T.color + '0d';
     d.innerHTML = (T.icon ? `<div class="ficon" aria-hidden="true">${T.icon}</div>` : '') +
                   `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
-                   <div class="expl"><div>${T.info}</div></div><div class="got"></div><div class="stars"></div>`;
+                   <div class="expl"><div>${T.info}<div class="xtr hidden"></div></div></div><div class="got"></div><div class="stars"></div>`;
     d.addEventListener('click', () => { if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
     f.appendChild(d);
   }
+  updateFieldTrans();
 }
 
 function loadSentence(){
   if (sIdx >= order.length){ order = shuffle(order); sIdx = 0; }
-  const si = order[sIdx];
+  const si = order[sIdx]; curSi = si;
   const toks = SENTENCES[si].map(t => typeof t === 'string' ? { punct:t } :
     { word:t[0], wtype:t[1], tr:{ en:t[2], ar:t[3], ru:t[4] } });
   items = [];
@@ -571,7 +690,7 @@ function loadSentence(){
   $('transBar').innerHTML = '<span class="hint">🌍 Tippe ein ' + (level >= 4 ? 'Satzglied' : 'Wort') + ' an – dann siehst du hier die Übersetzung.</span>';
   document.querySelectorAll('.field .got').forEach(g => g.innerHTML = '');
   document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
-  renderSentence(); updateMoney(); updateExplanations(); applyTransSetting();
+  renderSentence(); updateMoney(); updateExplanations(); applyTransSetting(); updateSentTrans();
 }
 
 function renderSentence(){
@@ -750,7 +869,7 @@ function prepScene(sc){
 }
 
 function startPrep(){
-  level = 'P';
+  level = 'P'; curSi = -1;
   const pics = shuffle(PREP_PICS).slice(0, 5).map(p => {
     const wrong = shuffle(PREP_PIC_SET.filter(x => x !== p.answer)).slice(0, 3);
     return { pic:p.scene, text:p.text, answer:p.answer, options:shuffle([p.answer, ...wrong]) };
