@@ -58,7 +58,7 @@
 
   main{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:1rem;max-width:1200px;width:100%;margin:0 auto}
 
-  #sentenceCard{background:var(--card);border-radius:18px;padding:1rem 1.2rem;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+  #sentenceCard{position:sticky;top:-1rem;z-index:5;background:var(--card);border-radius:18px;padding:1rem 1.2rem;box-shadow:0 3px 0 rgba(0,0,0,.08)}
   .label{font-size:.85rem;opacity:.65;margin-bottom:.4rem;font-weight:600}
   #sentence{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;min-height:3.5rem}
   .chip{font-size:1.7rem;font-weight:700;padding:.35rem .8rem;border-radius:14px;background:#fff;border:3px solid var(--ink);
@@ -79,7 +79,7 @@
   .pair{display:inline-flex;gap:.35rem;align-items:baseline;background:#fff;border-radius:10px;padding:.15rem .5rem;font-size:1.1rem}
 
   #fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-  .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:9.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
+  .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:7.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
     transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
   .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
   .field h3 span{min-width:0;overflow-wrap:break-word}
@@ -110,7 +110,11 @@
   .gap{display:inline-block;min-width:4.5rem;border-bottom:4px dashed #4f7f80;color:#4f7f80;text-align:center;padding:0 .3rem}
   .gap.gsm{min-width:2.5rem;font-size:1rem}
   .gap.filled{border-bottom-style:solid;background:#dbe8dc;border-radius:8px 8px 0 0}
-  .xtr{margin-top:.4rem;padding-top:.35rem;border-top:1px dashed rgba(0,0,0,.2);color:#4a5568;font-size:.88rem}
+  .xtrd{margin-top:.35rem}
+  .xtrd summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#4a5568;background:#f4efe2;border-radius:8px;padding:.25rem .5rem;display:inline-block;list-style:none}
+  .xtrd summary::-webkit-details-marker{display:none}
+  .xtrd[open] summary{background:#e2ddd3}
+  .xtr{margin-top:.3rem;color:#4a5568;font-size:.88rem}
   .xtr[dir=rtl]{font-size:1rem;text-align:right}
   #sentTrans{margin-top:.6rem;padding:.45rem .7rem;background:#f4efe2;border-radius:12px;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
   #sentTrans .stl{font-size:.85rem;opacity:.7;font-weight:700}
@@ -603,7 +607,9 @@ function updateFieldTrans(){
     const t = (TYPES_TR[save.lang] || {})[f.dataset.type] || '';
     if (L.rtl) x.innerHTML = bidiLatin(t); else x.textContent = t;
     x.dir = L.rtl ? 'rtl' : 'ltr';
-    x.classList.toggle('hidden', !on || !t);
+    const det = x.closest('details');
+    det.classList.toggle('hidden', !on || !t);
+    det.querySelector('summary').textContent = '🌍 ' + L.label.split(' ').slice(1).join(' ');
   });
 }
 function updateSentTrans(){
@@ -826,8 +832,8 @@ function buildFields(){
     d.style.borderColor = T.color; d.style.background = T.color + '0d';
     d.innerHTML = (T.icon ? `<div class="ficon" aria-hidden="true">${T.icon}</div>` : '') +
                   `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
-                   <div class="expl"><div>${T.info}<div class="xtr hidden"></div></div></div><div class="got"></div><div class="stars"></div>`;
-    d.addEventListener('click', () => { if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
+                   <div class="expl"><div>${T.info}<details class="xtrd hidden"><summary></summary><div class="xtr"></div></details></div></div><div class="got"></div><div class="stars"></div>`;
+    d.addEventListener('click', e => { if (e.target.closest('details')) return; if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
     f.appendChild(d);
   }
   updateFieldTrans();
@@ -889,8 +895,24 @@ function selectIt(it){
 }
 
 /* ---------- Ziehen (Finger und Maus) ---------- */
+// Beim Ziehen automatisch scrollen, wenn der Finger nah am oberen oder unteren Rand ist
+const autoScroll = { y:0, x:0, on:false, raf:0, cb:null };
+function autoScrollLoop(){
+  if (!autoScroll.on) return;
+  const m = $('game'), r = m.getBoundingClientRect(), card = $('sentenceCard').getBoundingClientRect();
+  const topEdge = Math.max(r.top, card.bottom), y = autoScroll.y, zone = 90;
+  let v = 0;
+  if (y > r.bottom - zone) v = Math.min(1, (y - (r.bottom - zone)) / zone);
+  else if (y < topEdge + zone * .7 && m.scrollTop > 0) v = -Math.min(1, (topEdge + zone * .7 - y) / (zone * .7));
+  if (v){ m.scrollTop += v * 18; autoScroll.cb && autoScroll.cb(); }
+  autoScroll.raf = requestAnimationFrame(autoScrollLoop);
+}
 function attachDrag(el, it){
   let start = null, ghost = null, overField = null;
+  const updateOver = () => {
+    const f = fieldAt(autoScroll.x, autoScroll.y);
+    if (f !== overField){ overField && overField.classList.remove('over'); overField = f; f && f.classList.add('over'); }
+  };
   el.addEventListener('pointerdown', e => {
     if (it.done){ selectIt(it); return; }
     start = { x:e.clientX, y:e.clientY, id:e.pointerId };
@@ -901,15 +923,17 @@ function attachDrag(el, it){
     if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8){
       ghost = el.cloneNode(true); ghost.id = 'ghost'; ghost.classList.remove('sel');
       document.body.appendChild(ghost); el.classList.add('dragging');
+      autoScroll.on = true; autoScroll.cb = updateOver; cancelAnimationFrame(autoScroll.raf); autoScroll.raf = requestAnimationFrame(autoScrollLoop);
     }
     if (ghost){
       ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
-      const f = fieldAt(e.clientX, e.clientY);
-      if (f !== overField){ overField && overField.classList.remove('over'); overField = f; f && f.classList.add('over'); }
+      autoScroll.x = e.clientX; autoScroll.y = e.clientY;
+      updateOver();
     }
   });
   el.addEventListener('pointerup', e => {
     if (!start || e.pointerId !== start.id) return;
+    autoScroll.on = false; cancelAnimationFrame(autoScroll.raf);
     if (ghost){
       ghost.remove(); ghost = null; el.classList.remove('dragging');
       overField && overField.classList.remove('over');
@@ -919,7 +943,7 @@ function attachDrag(el, it){
     } else selectIt(it);
     start = null;
   });
-  el.addEventListener('pointercancel', () => { if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
+  el.addEventListener('pointercancel', () => { autoScroll.on = false; cancelAnimationFrame(autoScroll.raf); if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
 }
 function fieldAt(x, y){ const el = document.elementFromPoint(x, y); return el ? el.closest('.field') : null; }
 
@@ -943,7 +967,7 @@ function tryPlace(it, field){
     $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${it.word}“ ist ${T.is}.`;
     beep(660,.08); setTimeout(()=>beep(880,.1),70);
     updateMoney(); updateExplanations();
-    if (items.every(k => k.punct || k.done || k.other)) setTimeout(sentenceDone, 900);
+    if (items.every(k => k.punct || k.done || k.other)) ((si, lv) => setTimeout(() => { if (curSi === si && level === lv) sentenceDone(); }, 900))(curSi, level);
   } else {
     it.tries++; perfect = false;
     streak[t] = 0; streak[it.type] = 0;
@@ -1258,7 +1282,7 @@ function openVilla(viewData){
   $('shopCol').classList.toggle('hidden', !own); $('money2').classList.toggle('hidden', !own);
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
-  if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 1; V.goal = null; }
+  if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
   start3D(); selectPlace(null);
 }
 function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
@@ -1347,7 +1371,7 @@ function init3D(){
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(27, 23), new THREE.MeshStandardMaterial({ color:'#93ad7c', roughness:1 }));
   lawn.rotation.x = -Math.PI/2; lawn.position.set(0, 0.01, 0.5); lawn.receiveShadow = true; scene.add(lawn);
 
-  V = { tx:0, tz:1, goal:null, ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
+  V = { tx:0, tz:3, goal:null, ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp = new THREE.Vector3();
   const aim = e => { const r = canvas.getBoundingClientRect();
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, V.camera); };
@@ -1417,7 +1441,7 @@ function init3D(){
 }
 
 function panTo(x, z){ if (!V) return; V.tx = Math.max(-14, Math.min((V.maxX || 12.5) + 2, x)); V.tz = Math.max(-12, Math.min(14, z)); V.idle = 0; }
-function focusHouse(n){ if (!V) return; V.goal = { x: n === 2 ? H2X : 0, z: 1 }; V.idle = 0; }
+function focusHouse(n){ if (!V) return; V.goal = { x: n === 2 ? H2X : 0, z: 3 }; V.idle = 0; }
 function setZoom(d){ if (V){ V.dist = Math.max(10, Math.min(50, d)); V.idle = 0; } }
 function size3D(){
   if (!V) return;
@@ -1786,6 +1810,28 @@ function build3D(){
   }
   $('houseBtns').classList.toggle('hidden', !o.house2);
 
+
+  // ---------- Straße vor den Häusern ----------
+  {
+    const x0 = -40, x1 = (o.house2 ? H2X : 0) + 40, len = x1 - x0, cx = (x0 + x1) / 2;
+    const road = box(len, .06, 5, M('#4b4f57', { roughness:.95 }), cx, .03, 15.5); road.castShadow = false;
+    const walk = M(o.snow ? '#e9eef2' : '#c9c4ba', { roughness:.95 });
+    box(len, .14, 1.4, walk, cx, .07, 12.4).castShadow = false;          // Gehweg vorne an den Grundstücken
+    box(len, .14, 1.2, walk, cx, .07, 18.6).castShadow = false;          // Gehweg gegenüber
+    const line = M('#f1ede4', { roughness:.6 });
+    for (let x = x0 + 1; x < x1; x += 3) box(1.6, .02, .16, line, x, .07, 15.5).castShadow = false;   // Mittellinie
+    // Wege und Einfahrten bis zur Straße verlängern
+    const pathM = M('#d8c8a6', { roughness:.95 });
+    box(1.6, .05, 1.6, pathM, 0, .04, 12.4);
+    if (o.house2) box(1.6, .05, 1.6, pathM, H2X, .04, 12.4);
+    if (o.garage || countOf(st, 'car')) box(3.4, .05, 1.6, M('#a7a29a', { roughness:.95 }), gx, .04, 12.4);
+    // Straßenlaternen
+    for (let x = x0 + 8; x < x1; x += 16){
+      cyl(.07, .09, 3.2, dark, x, 1.6, 18.2, 8);
+      box(.8, .07, .1, dark, x, 3.15, 17.85);
+      sph(.17, M('#fff3c4', { emissive:'#ffd36b', emissiveIntensity:.8 }), x, 3.05, 17.5);
+    }
+  }
   // ---------- verschiebbare Objekte ----------
   V.movables = [];
   const item = (id, dx, dz, fn) => {
