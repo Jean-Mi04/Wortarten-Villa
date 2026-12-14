@@ -78,19 +78,19 @@
   .tw{font-weight:800}
   .pair{display:inline-flex;gap:.35rem;align-items:baseline;background:#fff;border-radius:10px;padding:.15rem .5rem;font-size:1.1rem}
 
-  #fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-  .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:7.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
+  #fields{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+  .field{border-radius:14px;padding:.5rem .6rem 1.1rem;min-height:5.5rem;border-width:3px!important;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
     transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
-  .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
+  .field h3{margin:0;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
   .field h3 span{min-width:0;overflow-wrap:break-word}
-  .field .ficon{font-size:2rem;line-height:1;margin-bottom:.2rem}
-  .field h3 small{font-size:.8rem;opacity:.75;font-weight:700}
+  .field .ficon{font-size:1.35rem;line-height:1;margin-bottom:.1rem}
+  .field h3 small{font-size:.7rem;opacity:.75;font-weight:700}
   .field .expl{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s, opacity .5s, margin .5s;margin:.35rem 0;opacity:1}
-  .field .expl > div{overflow:hidden;min-height:0;font-size:.92rem;line-height:1.3}
+  .field .expl > div{overflow:hidden;min-height:0;font-size:.78rem;line-height:1.3}
   .field .expl.gone{grid-template-rows:0fr;opacity:0;margin:0}
   .field .stars{position:absolute;right:.6rem;bottom:.4rem;font-size:.8rem;opacity:.75}
   .field .got{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:auto;padding-top:.3rem}
-  .field .got span{max-width:100%;overflow-wrap:anywhere;font-size:.95rem;font-weight:700;color:#fff;border-radius:8px;padding:.1rem .45rem}
+  .field .got span{max-width:100%;overflow-wrap:anywhere;font-size:.82rem;font-weight:700;color:#fff;border-radius:8px;padding:.1rem .45rem}
   .field.over{transform:scale(1.04)}
   .field.ok{animation:ok .5s}
   .field.bad{animation:bad .45s}
@@ -111,14 +111,18 @@
   .gap.gsm{min-width:2.5rem;font-size:1rem}
   .gap.filled{border-bottom-style:solid;background:#dbe8dc;border-radius:8px 8px 0 0}
   .xtrd{margin-top:.35rem}
-  .xtrd summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#4a5568;background:#f4efe2;border-radius:8px;padding:.25rem .5rem;display:inline-block;list-style:none}
+  .xtrd summary{cursor:pointer;font-size:.72rem;font-weight:700;color:#4a5568;background:#f4efe2;border-radius:8px;padding:.25rem .5rem;display:inline-block;list-style:none}
   .xtrd summary::-webkit-details-marker{display:none}
   .xtrd[open] summary{background:#e2ddd3}
-  .xtr{margin-top:.3rem;color:#4a5568;font-size:.88rem}
+  .xtr{margin-top:.3rem;color:#4a5568;font-size:.76rem}
   .xtr[dir=rtl]{font-size:1rem;text-align:right}
   #sentTrans{margin-top:.6rem;padding:.45rem .7rem;background:#f4efe2;border-radius:12px;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
   #sentTrans .stl{font-size:.85rem;opacity:.7;font-weight:700}
   #sentTrans .stt{font-size:1.2rem;font-weight:700}
+  #villaSub:empty{display:none}
+  .gain{position:fixed;left:50%;top:45%;z-index:90;pointer-events:none;font-size:clamp(3rem,10vw,6rem);font-weight:900;color:#c8a45c;
+    text-shadow:0 4px 0 #33384a, 0 8px 24px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(.4);opacity:0;animation:gain 1.6s ease-out forwards}
+  @keyframes gain{15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
   #noMoneyToast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,150%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;
     border-radius:14px;font-weight:700;z-index:80;transition:transform .25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
   #noMoneyToast.show{transform:translate(-50%,0)}
@@ -647,7 +651,8 @@ const CATS = [
   { id:'garden', label:'🌳 Garten' },
   { id:'fun',    label:'⚽ Freizeit' },
   { id:'extras', label:'🐾 Tiere & Fahrzeuge' },
-  { id:'winter', label:'❄️ Winter' }
+  { id:'winter', label:'❄️ Winter' },
+  { id:'luxury', label:'💎 Exklusiv' }
 ];
 const SHOP = [
   { cat:'build',  id:'floor2',   ic:'🏢', name:'Zweites Stockwerk', price:150 },
@@ -690,13 +695,23 @@ const SHOP = [
   { cat:'winter', id:'snowman',  ic:'⛄', name:'Schneemann',        price:25 },
   { cat:'winter', id:'xmastree', ic:'🎄', name:'Weihnachtsbaum',    price:60 },
   { cat:'winter', id:'lights',   ic:'✨', name:'Lichterkette am Dach', price:55 },
-  { cat:'winter', id:'snow',     ic:'❄️', name:'Schnee überall',    price:80 }
+  { cat:'winter', id:'snow',     ic:'❄️', name:'Schnee überall',    price:80 },
+  { cat:'luxury', id:'bouncy',     ic:'🏰', name:'Hüpfburg',          price:350 },
+  { cat:'luxury', id:'treehouse',  ic:'🌳', name:'Baumhaus',          price:450 },
+  { cat:'luxury', id:'windmill',   ic:'🌬️', name:'Windrad',           price:500 },
+  { cat:'luxury', id:'statue',     ic:'🏆', name:'Goldener Pokal',    price:700 },
+  { cat:'luxury', id:'lighthouse', ic:'🗼', name:'Leuchtturm',        price:800 },
+  { cat:'luxury', id:'yacht',      ic:'🛥️', name:'Jacht mit Becken',  price:900 },
+  { cat:'luxury', id:'ufo',        ic:'🛸', name:'UFO',               price:1200 },
+  { cat:'luxury', id:'jet',        ic:'✈️', name:'Privatjet',         price:1500 },
+  { cat:'luxury', id:'rocket',     ic:'🚀', name:'Rakete',            price:2000 }
 ];
 const WALLS = ['#e9dcc4','#f4f2ee','#e3c4bd','#c6d4df','#cdd9c3','#d4cbe0','#e6d5a5','#b9b2a6'];
 const ROOFS = ['#94594b','#5a6270','#4f6a86','#5f7d62','#6e5a80','#3d3d3d'];
 // Diese Objekte können die SuS selbst verschieben und drehen
 const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed','tramp','soccer','basket','swing','pingpong',
-  'sandbox','grill','dog','cat','chickens','horse','car','sports','bike','moto','heli','snowman','xmastree']);
+  'sandbox','grill','dog','cat','chickens','horse','car','sports','bike','moto','heli','snowman','xmastree',
+  'bouncy','treehouse','windmill','statue','lighthouse','yacht','ufo','jet','rocket']);
 const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a45c'];
 const COLOR_PRICE = 20;
 const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
@@ -1011,8 +1026,7 @@ function sentenceDone(){
   let bonus = 0;
   if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Satz geschafft! 🎉';
-  $('villaSub').innerHTML = `Du hast <b>${earnedThisSentence} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil alles beim ersten Mal richtig war! ⭐` : '.') +
-    ' Investiere dein Geld in deine Villa – oder spare für etwas Großes.';
+  $('villaSub').textContent = ''; showGain(earnedThisSentence + bonus);
   $('nextBtn').textContent = 'Weiter zum nächsten Satz ➜'; $('nextBtn').dataset.mode = '';
   openVilla();
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
@@ -1163,8 +1177,7 @@ function prepDone(){
   let bonus = 0;
   if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Runde geschafft! 🎉';
-  $('villaSub').innerHTML = `Du hast <b>${prep.earned} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil alles beim ersten Mal richtig war! ⭐` : '.') +
-    ' Investiere dein Geld in deine Villa.';
+  $('villaSub').textContent = ''; showGain(prep.earned + bonus);
   $('nextBtn').textContent = 'Nächste Runde ➜'; $('nextBtn').dataset.mode = '';
   openVilla();
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
@@ -1269,8 +1282,7 @@ function capsDone(){
   let bonus = 0;
   if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Text geschafft! 🎉';
-  $('villaSub').innerHTML = `Du hast <b>${capsT.earned} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil beim ersten Prüfen alles richtig war! ⭐` : '.') +
-    ' Investiere dein Geld in deine Villa.';
+  $('villaSub').textContent = ''; showGain(capsT.earned + bonus);
   $('nextBtn').textContent = 'Nächster Text ➜'; $('nextBtn').dataset.mode = '';
   openVilla();
 }
@@ -1284,6 +1296,13 @@ function openVilla(viewData){
   if (own) renderShop();
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
   start3D(); selectPlace(null);
+  if (!save.tipSeen){ save.tipSeen = true; persist(); setTimeout(() => $('tip3d').classList.add('hidden'), 9000); }
+}
+// kurz groß in der Mitte: „+30 €“
+function showGain(amount){
+  if (!(amount > 0)) return;
+  const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
+  document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
 function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
 
@@ -1482,7 +1501,7 @@ function selectPlace(uid){
   const inst = uid && save.inst.find(i => i.uid === uid), it = inst && SHOP.find(s => s.id === inst.id);
   $('placeBar').classList.toggle('hidden', !it);
   $('custBar').classList.toggle('hidden', !it);
-  $('tip3d').classList.toggle('hidden', !!it || !!V.viewData);
+  $('tip3d').classList.toggle('hidden', !!it || !!V.viewData || !!save.tipSeen);
   if (it){ $('placeName').textContent = it.ic + ' ' + it.name; $('sellBtn').textContent = '🗑️ Verkaufen (+' + Math.floor(it.price / 2) + ' €)'; renderCust(inst); }
 }
 // Muster als Textur (wird mit der Objektfarbe gemischt)
@@ -2102,6 +2121,107 @@ function build3D(){
     sph(.05, dark, sx - .14, 2.82, sz + .37); sph(.05, dark, sx + .14, 2.82, sz + .37);
     cyl(.32, .32, .05, dark, sx, 3.05, sz, 16); cyl(.22, .22, .45, dark, sx, 3.28, sz, 16);
     const sc = add(new THREE.Mesh(new THREE.TorusGeometry(.4, .08, 6, 16), M(C('#e53e3e')))); sc.rotation.x = Math.PI/2; sc.position.set(sx, 2.35, sz);
+  });
+  // ---------- 💎 Exklusive Objekte ----------
+  item('treehouse', -11.5, 4, () => {
+    const x = -11.5, z = 4, wm = M(C('#b9814c'), { roughness:.85 });
+    cyl(.45, .6, 4.2, wood, x, 2.1, z, 10);
+    box(3, .2, 3, wm, x, 3.6, z);
+    box(2.2, 1.6, 2.2, wm, x, 4.5, z);
+    const r = cyl(0, 2, 1.2, roofM, x, 5.9, z, 4); r.rotation.y = Math.PI / 4;
+    box(.6, .9, .06, M('#6e4a30'), x, 4.3, z + 1.12);
+    const leaf = M('#5f8f4e', { roughness:.9 });
+    sph(1.6, leaf, x - 1.2, 6.2, z - 1); sph(1.3, leaf, x + 1.3, 6.4, z - .8);
+    for (const dx of [-.3, .3]) box(.08, 3.6, .08, wood, x + dx, 1.8, z + 1.7);
+    for (let y = .4; y < 3.6; y += .45) box(.66, .06, .08, wood, x, y, z + 1.7);
+  });
+  item('bouncy', 9.8, 1.5, () => {
+    const x = 9.8, z = 1.5, g = new THREE.Group(); g.position.set(x, 0, z); cur.add(g);
+    const red = M(C('#d9635b'), { roughness:.55 }), yel = M('#e9c46a', { roughness:.55 }), blu = M('#5b8fb9', { roughness:.55 });
+    box(3.6, .7, 3.6, red, 0, .35, 0, g);
+    box(3.6, 1.4, .3, blu, 0, 1.4, -1.65, g); box(.3, 1, 3.6, yel, -1.65, 1.2, 0, g); box(.3, 1, 3.6, yel, 1.65, 1.2, 0, g);
+    for (const [dx, dz] of [[-1.65,-1.65],[1.65,-1.65],[-1.65,1.65],[1.65,1.65]]){
+      cyl(.38, .38, 2.2, dx < 0 ? blu : yel, dx, 1.1, dz, 14, g); sph(.42, red, dx, 2.3, dz, g);
+    }
+    V.anim.push(t => { g.scale.y = 1 + Math.sin(t * 7) * .035; });
+  });
+  item('windmill', -12, -9.3, () => {
+    const x = -12, z = -9.3, wm = M(C('#f1efe9'), { roughness:.5 });
+    cyl(.12, .28, 7.5, wm, x, 3.75, z, 12);
+    box(.5, .45, 1, wm, x, 7.6, z + .1);
+    const rot = new THREE.Group(); rot.position.set(x, 7.6, z + .65); cur.add(rot);
+    sph(.18, wm, 0, 0, 0, rot);
+    for (let i = 0; i < 3; i++){ const piv = new THREE.Group(); piv.rotation.z = i * Math.PI * 2 / 3; rot.add(piv); box(.28, 3, .06, wm, 0, 1.5, 0, piv); }
+    V.anim.push((t, dt) => { rot.rotation.z -= dt * 1.4; });
+  });
+  item('statue', -8.8, 10.4, () => {
+    const x = -8.8, z = 10.4, gold = M(C('#d4af37'), { metalness:.6, roughness:.25 });
+    box(1.3, 1, 1.3, stone, x, .5, z);
+    const g = new THREE.Group(); g.position.set(x, 1, z); cur.add(g);
+    cyl(.35, .45, .15, gold, 0, .08, 0, 16, g); cyl(.08, .12, .6, gold, 0, .45, 0, 10, g);
+    cyl(.55, .2, .8, gold, 0, 1.15, 0, 20, g);
+    for (const s of [-1, 1]){ const h = add(new THREE.Mesh(new THREE.TorusGeometry(.22, .05, 8, 16), gold), g); h.position.set(s * .55, 1.2, 0); }
+    const star = sph(.18, M('#fff3c4', { emissive:'#ffd36b', emissiveIntensity:.9 }), 0, 1.75, 0, g);
+    V.anim.push(t => { g.rotation.y = t * .6; star.scale.setScalar(1 + Math.sin(t * 4) * .15); });
+  });
+  item('lighthouse', 12, 9.8, () => {
+    const x = 12, z = 9.8, red = M(C('#b5473a')), wh = M('#f4f2ee');
+    for (let i = 0; i < 5; i++) cyl(1 - (i + 1) * .1, 1 - i * .1, 1.3, i % 2 ? wh : red, x, .65 + i * 1.3, z, 20);
+    cyl(.75, .75, .15, dark, x, 6.6, z, 20);
+    const lamp = sph(.38, M('#fff3c4', { emissive:'#ffd36b', emissiveIntensity:1.2 }), x, 7.1, z);
+    cyl(0, .7, .8, red, x, 7.9, z, 20);
+    const beam = new THREE.Group(); beam.position.set(x, 7.1, z); cur.add(beam);
+    const bm = box(6, .25, .25, M('#fff3a0', { transparent:true, opacity:.35, emissive:'#ffe680', emissiveIntensity:.8 }), 3, 0, 0, beam); bm.castShadow = false;
+    V.anim.push((t, dt) => { beam.rotation.y += dt * 1.2; lamp.material.emissiveIntensity = 1 + Math.sin(t * 6) * .3; });
+  });
+  item('yacht', -4.5, -9.2, () => {
+    const x = -4.5, z = -9.2;
+    const water = cyl(3, 3, .1, M('#3a9fd6', { roughness:.05, metalness:.2 }), x, .06, z, 32); water.scale.z = .55; water.castShadow = false;
+    const g = new THREE.Group(); g.position.set(x, .25, z); cur.add(g);
+    const hull = M(C('#f4f2ee'), { roughness:.3 });
+    box(3.6, .6, 1.3, hull, -.2, 0, 0, g);
+    const bow = cyl(0, .65, 1, hull, 1.85, 0, 0, 4, g); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.scale.set(1, 1, .95);
+    box(3.8, .08, 1.35, M('#33384a'), -.1, -.2, 0, g);
+    box(1.6, .6, 1, M('#e9e6df'), -.5, .55, 0, g);
+    box(1.5, .2, .9, M('#6aa7c8', { roughness:.1, metalness:.4 }), -.5, .65, .0, g);
+    cyl(.04, .04, 2.2, dark, .3, 1.5, 0, 6, g);
+    V.anim.push(t => { g.position.y = .25 + Math.sin(t * 1.4) * .05; g.rotation.x = Math.sin(t * 1.1) * .03; });
+  });
+  item('ufo', 0, -6, () => {
+    const x = 0, z = -6, g = new THREE.Group(); g.position.set(x, 5.5, z); cur.add(g);
+    const body = M(C('#9aa3ad'), { metalness:.5, roughness:.3 });
+    const d = cyl(2, 1.2, .45, body, 0, 0, 0, 32, g); d.castShadow = true;
+    cyl(1.2, 2, .2, body, 0, -.3, 0, 32, g);
+    const dome = sph(.9, M('#a8e0d0', { transparent:true, opacity:.6, roughness:.05 }), 0, .35, 0, g); dome.scale.y = .7;
+    const lights = [];
+    for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5; lights.push(sph(.1, M('#7dff7a', { emissive:'#7dff7a', emissiveIntensity:1 }), Math.cos(a) * 1.75, -.05, Math.sin(a) * 1.75, g)); }
+    const beam = add(new THREE.Mesh(new THREE.ConeGeometry(1.4, 5, 24, 1, true), M('#c9ffd2', { transparent:true, opacity:.15, emissive:'#9dffb0', emissiveIntensity:.5, side:THREE.DoubleSide })), g);
+    beam.position.y = -2.7; beam.castShadow = false;
+    V.anim.push(t => { g.rotation.y = t * .8; g.position.y = 5.5 + Math.sin(t * 1.3) * .3;
+      lights.forEach((l, i) => l.material.emissiveIntensity = (Math.sin(t * 6 + i) > 0) ? 1.4 : .2); });
+  });
+  item('jet', 6.5, -8, () => {
+    const x = 6.5, z = -8, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -.5; cur.add(g);
+    const pm = M(C('#f4f2ee'), { roughness:.3, metalness:.2 }), accent = M('#4a6d8c');
+    const f = cyl(.5, .45, 6, pm, 0, 1.1, 0, 20, g); f.rotation.z = Math.PI / 2;
+    const nose = cyl(0, .5, 1.2, pm, 3.6, 1.1, 0, 20, g); nose.rotation.z = -Math.PI / 2;
+    const tailc = cyl(.45, .15, 1, pm, -3.5, 1.2, 0, 20, g); tailc.rotation.z = Math.PI / 2;
+    box(1.4, .08, 6.4, pm, -.2, .95, 0, g);
+    box(.8, 1.3, .08, accent, -3.6, 1.85, 0, g); box(.7, .06, 2.2, pm, -3.6, 1.3, 0, g);
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) box(.22, .16, .02, M('#33384a'), 1.8 - i * .6, 1.25, s * .49, g);
+    box(.35, .25, .9, M('#33384a', { roughness:.1 }), 3.25, 1.4, 0, g);
+    for (const [wx, wz] of [[2.6, 0], [-.4, 1], [-.4, -1]]){ cyl(.04, .04, .6, dark, wx, .45, wz, 6, g); const w = cyl(.2, .2, .15, M('#111'), wx, .2, wz, 12, g); w.rotation.x = Math.PI / 2; }
+  });
+  item('rocket', 11.5, -8.5, () => {
+    const x = 11.5, z = -8.5, body = M(C('#e8e6e1'), { roughness:.35 }), red = M('#b5473a');
+    cyl(1.6, 1.8, .3, stone, x, .15, z, 24);
+    cyl(.6, .6, 4.6, body, x, 2.75, z, 20);
+    cyl(0, .6, 1.4, red, x, 5.75, z, 20);
+    for (let i = 0; i < 3; i++){ const piv = new THREE.Group(); piv.position.set(x, 1.1, z); piv.rotation.y = i * Math.PI * 2 / 3; cur.add(piv); box(.08, 1.2, .9, red, 0, 0, .9, piv); }
+    const win = cyl(.22, .22, .08, M('#6aa7c8', { roughness:.1, metalness:.4 }), x, 3.6, z + .59, 16); win.rotation.x = Math.PI / 2;
+    const flame = cyl(.45, 0, 1.1, M('#ffb347', { emissive:'#ff7a1a', emissiveIntensity:1.2, transparent:true, opacity:.85 }), x, .55, z, 16);
+    flame.castShadow = false;
+    V.anim.push(t => { const s = .7 + Math.abs(Math.sin(t * 9)) * .5; flame.scale.set(1, s, 1); flame.position.y = .9 - s * .45; });
   });
   item('xmastree', -2.8, 7.2, () => {
     const tx = -2.8, tz = 7.2, tg = M(C('#1f6f3a'), { roughness:.9 });
