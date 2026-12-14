@@ -86,6 +86,18 @@
   #noMoneyToast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,150%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;
     border-radius:14px;font-weight:700;z-index:80;transition:transform .25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
   #noMoneyToast.show{transform:translate(-50%,0)}
+  #fields.capsmode{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  @media (max-width:760px){#fields.capsmode{grid-template-columns:1fr}}
+  .capstext{font-size:1.45rem;font-weight:700;line-height:1.6;letter-spacing:.03em;background:#f4efe2;border-radius:12px;padding:.7rem .9rem}
+  .capsbox{display:flex;flex-direction:column;gap:.6rem;background:#fff;border-radius:16px;padding:.9rem}
+  .capsbox textarea{font:inherit;font-size:1.3rem;line-height:1.5;padding:.6rem .7rem;border-radius:12px;border:2px solid #cbd5e0;resize:vertical;width:100%;box-sizing:border-box}
+  .capsrules{background:#fff;border-radius:16px;padding:.9rem;font-size:1rem;line-height:1.4;border:3px dashed #7a6a96}
+  .capsrules ul{margin:.3rem 0 .4rem 1.1rem;padding:0}
+  .capsres{font-size:1.25rem;line-height:2;margin-top:.2rem}
+  .cw{border-radius:6px;padding:.05rem .25rem}
+  .cw.ok{background:#dbe8dc}
+  .cw.case{background:#f0dcd8;color:#a14c44;text-decoration:underline wavy #a14c44}
+  .cw.miss{background:#f3e3c8;color:#8a6d2f}
   #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#8a6d2f;pointer-events:none;animation:fly 1s forwards}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
@@ -147,6 +159,8 @@
   .vcard b{font-size:1.1rem}
   .vcard small{opacity:.7}
   .msg{background:#f4efe2;border:2px solid #ddd2b5;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
+  #houseBtns{position:absolute;left:.5rem;bottom:2.4rem;display:flex;gap:.35rem}
+  #houseBtns button{border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.25rem .6rem;font-weight:800}
   #zoomBtns{position:absolute;right:.5rem;bottom:.5rem;display:flex;flex-direction:column;gap:.35rem}
   #zoomBtns button{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.9);font-size:1.4rem;font-weight:800;line-height:1}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
@@ -204,6 +218,7 @@
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
       <button class="lvl" id="prepStart" style="background:#eef1f3"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#4f7f80">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
+      <button class="lvl" id="capsStart" style="background:#f1eef4"><b>🔠 Groß- und Kleinschreibung</b><div class="tags"><span class="tag" style="background:#7a6a96">TEXT IN GROSSBUCHSTABEN → richtig abtippen</span></div><p style="margin:.4rem 0 0">5 € pro richtigem Wort</p></button>
       <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
     <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
@@ -230,8 +245,9 @@
     <div id="villaWrap">
       <div id="leftCol"><div id="view3d">
         <canvas id="villaCanvas"></canvas>
+        <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button></div>
         <div id="zoomBtns"><button id="zoomIn" aria-label="Näher heran">＋</button><button id="zoomOut" aria-label="Weiter weg">－</button></div>
-        <div class="tip" id="tip3d">👆 Ziehen = drehen · 2 Finger = zoomen · Objekt antippen = verschieben</div>
+        <div class="tip" id="tip3d">👆 1 Finger = drehen · 2 Finger = zoomen &amp; schieben · Objekt antippen = verschieben</div>
         <div id="placeBar" class="hidden">
           <b id="placeName"></b>
           <span class="ptip">Mit dem Finger verschieben</span>
@@ -551,6 +567,7 @@ function updateFieldTrans(){
 }
 function updateSentTrans(){
   const box = $('sentTrans'); if (!box) return;
+  if (level === 'T'){ box.classList.add('hidden'); return; }
   if (level === 'P'){
     const t = prep && prep.tasks[prep.i], m = t && PREP_TR[t.text], L = LANGS[save.lang];
     const show = save.showTrans && m && m[save.lang];
@@ -595,6 +612,7 @@ const SHOP = [
   { cat:'build',  id:'floor3',   ic:'🏙️', name:'Drittes Stockwerk', price:250, needs:'floor2' },
   { cat:'build',  id:'deck',     ic:'🪵', name:'Holzterrasse',      price:90 },
   { cat:'build',  id:'wgarden',  ic:'🌿', name:'Wintergarten',      price:160 },
+  { cat:'build',  id:'house2',   ic:'🏘️', name:'Zweites Haus (nebenan)', price:1000 },
   { cat:'garden', id:'flowers',  ic:'🌷', name:'Blumenbeete',       price:30 },
   { cat:'garden', id:'fence',    ic:'🪵', name:'Gartenzaun',        price:50 },
   { cat:'garden', id:'lamps',    ic:'🏮', name:'Laternen',          price:45 },
@@ -634,6 +652,7 @@ const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed
   'sandbox','grill','dog','cat','chickens','horse','car','sports','bike','moto','heli','snowman','xmastree']);
 const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a45c'];
 const COLOR_PRICE = 20;
+const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
 const CUSTOM_PRICE = 10;   // Farbe eines Objekts ändern
 const PATTERN_PRICE = 15, FINISH_PRICE = 10;
 const PATTERNS = [['stripes','Streifen'],['dots','Punkte'],['check','Karo'],['flames','Flammen'],['camo','Tarnmuster'],['wood','Holz'],['stars','Sterne']];
@@ -685,9 +704,10 @@ function applyTransSetting(){
   $('transChk').checked = on;
   $('langSel').classList.toggle('hidden', !on);
   $('langSel2').classList.toggle('hidden', !on);
-  $('transBar').classList.toggle('hidden', !on || level === 'P');
+  $('transBar').classList.toggle('hidden', !on || level === 'P' || level === 'T');
   updateFieldTrans(); updateSentTrans();
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
+  if (level === 'T'){ $('taskLabel').textContent = 'Dieser Text ist nur in GROSSBUCHSTABEN geschrieben. Schreib ihn unten richtig ab.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
@@ -757,7 +777,7 @@ function startLevel(l){
 }
 
 function buildFields(){
-  const f = $('fields'); f.innerHTML = ''; f.classList.remove('optgrid');
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('optgrid', 'capsmode');
   for (const t of LEVELS[level]){
     const T = TYPES[t];
     const d = document.createElement('div');
@@ -1041,7 +1061,7 @@ function loadPrepTask(){
   $('sentence').innerHTML = `<div style="width:100%">${t.pic ? prepScene(t.pic) : ''}
     <div class="ptext">${esc(t.text).replace('___', gap)}</div></div>`;
   updateSentTrans();
-  const f = $('fields'); f.innerHTML = ''; f.classList.add('optgrid');
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('capsmode'); f.classList.add('optgrid');
   for (const o of t.options){
     const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
     b.onclick = () => answerPrep(t, o, b);
@@ -1085,6 +1105,108 @@ function prepDone(){
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
+/* ================= Groß- und Kleinschreibung: Text in GROSSBUCHSTABEN richtig abtippen ================= */
+const CAPS_TEXTS = [
+  'Mein Bruder arbeitet als Koch in einem Restaurant. Am Morgen schneidet er Gemüse. Am Abend kocht er leckere Suppen.',
+  'Die Ärztin hilft kranken Kindern. Sie hört das Herz ab und schreibt ein Rezept. Danach geht das Kind mit seiner Mutter nach Hause.',
+  'Im Winter fahren wir mit dem Bus zur Schule. Die Straßen sind glatt und kalt. In der Pause bauen wir einen großen Schneemann.',
+  'Der Gärtner pflanzt im Frühling bunte Blumen. Er gießt die Pflanzen jeden Tag. Im Sommer blühen die Rosen im ganzen Garten.',
+  'Meine Freundin Lena liebt Tiere. Sie hat einen kleinen Hund und zwei Katzen. Jeden Nachmittag gehen wir zusammen spazieren.',
+  'Die Mechanikerin repariert ein altes Auto. Sie braucht einen Schraubenschlüssel und viel Geduld. Am Ende fährt das Auto wieder.',
+  'Am Wochenende backen wir mit Oma einen Kuchen. Wir brauchen Mehl, Zucker, Eier und Butter. Der Kuchen schmeckt sehr gut.',
+  'Der Postbote bringt jeden Tag Briefe und Pakete. Er fährt mit einem gelben Fahrrad durch die Stadt. Die Leute freuen sich über die Post.'
+];
+const CAPS_PAY_FIRST = 5, CAPS_PAY_LATER = 2;   // Geld pro richtig geschriebenem Wort (beim 1. Prüfen / später)
+let capsT = null;   // { text, words, paid, checks, earned }
+
+const toCaps = t => t.replace(/[a-zäöü]/g, c => c.toUpperCase());   // ß bleibt ß
+function startCaps(){
+  level = 'T'; curSi = -1;
+  const seen = seenList('T');
+  let fresh = CAPS_TEXTS.map((_, i) => i).filter(i => !seen.includes(i));
+  if (!fresh.length){ save.seen.T = []; fresh = CAPS_TEXTS.map((_, i) => i); }
+  const idx = pick(fresh); seenList('T').push(idx); persist();
+  const text = CAPS_TEXTS[idx];
+  capsT = { text, words:text.split(/\s+/), paid:[], checks:0, earned:0 };
+  $('startOv').classList.add('hidden');
+  $('lvlPill').textContent = '🔠 Groß/klein';
+  $('progPill').textContent = 'Text ' + seenList('T').length + ' / ' + CAPS_TEXTS.length;
+  $('feedback').textContent = '';
+  applyTransSetting();
+  $('sentence').innerHTML = `<div class="capstext">${esc(toCaps(text))}</div>`;
+  const f = $('fields'); f.classList.remove('optgrid'); f.classList.add('capsmode');
+  f.innerHTML = `<div class="capsbox">
+      <label for="capsInput"><b>Schreib den Text richtig ab – mit Groß- und Kleinbuchstaben:</b></label>
+      <textarea id="capsInput" rows="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row"><button class="big" id="capsCheck">✔ Prüfen</button><span class="hint" style="opacity:.7">${CAPS_PAY_FIRST} € pro richtigem Wort beim ersten Prüfen</span></div>
+      <div id="capsResult"></div>
+    </div>
+    <div class="capsrules"><b>Groß schreibt man:</b><ul>
+      <li>das <b>erste Wort</b> im Satz</li>
+      <li><b>Nomen</b> – Frage: passt der, die oder das davor?</li>
+      <li><b>Namen</b> wie Lena oder Berlin</li></ul>
+      Alles andere schreibt man <b>klein</b>.</div>`;
+  $('capsCheck').onclick = checkCaps;
+  setTimeout(() => $('capsInput').focus(), 50);
+}
+
+// Wörter zuordnen (auch wenn ein Wort fehlt oder zu viel ist) – Vergleich ohne Groß/klein
+function alignWords(target, typed){
+  const n = target.length, m = typed.length, L = Array.from({ length:n + 1 }, () => new Array(m + 1).fill(0));
+  const eq = (a, b) => a.toLowerCase() === b.toLowerCase();
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = eq(target[i], typed[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const map = new Array(n).fill(-1); let i = 0, j = 0;
+  while (i < n && j < m){
+    if (eq(target[i], typed[j])){ map[i] = j; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  return map;
+}
+
+function checkCaps(){
+  const typed = $('capsInput').value.trim().split(/\s+/).filter(Boolean);
+  if (!typed.length){ $('feedback').style.color = '#a14c44'; $('feedback').textContent = 'Tippe zuerst den Text ab.'; return; }
+  const first = capsT.checks === 0; capsT.checks++;
+  const map = alignWords(capsT.words, typed);
+  let ok = 0, caseErr = 0, other = 0, pay = 0, html = '';
+  capsT.words.forEach((w, i) => {
+    const t = map[i] >= 0 ? typed[map[i]] : null;
+    let cls, show;
+    if (t === w){ cls = 'ok'; show = w; ok++;
+      if (!capsT.paid[i]){ capsT.paid[i] = true; pay += first ? CAPS_PAY_FIRST : CAPS_PAY_LATER; } }
+    else if (t){ cls = 'case'; show = t; caseErr++; }
+    else { cls = 'miss'; show = '?'.repeat(Math.min(6, w.length)); other++; }
+    html += `<span class="cw ${cls}" title="${cls === 'case' ? 'Groß oder klein?' : cls === 'miss' ? 'Wort fehlt oder Tippfehler' : 'richtig'}">${esc(show)}</span> `;
+  });
+  const extra = Math.max(0, typed.length - capsT.words.length);
+  if (pay){ save.money += pay; capsT.earned += pay; persist(); updateMoney(); flyCoin($('capsCheck'), '+' + pay + ' €'); }
+  $('capsResult').innerHTML = `<div class="capsres">${html}</div>`;
+  const fb = $('feedback');
+  if (ok === capsT.words.length && extra === 0){
+    fb.style.color = '#4f7a5a'; fb.textContent = '🎉 Perfekt! Alles richtig geschrieben.';
+    beep(660,.08); setTimeout(()=>beep(880,.12),80);
+    setTimeout(capsDone, 1300);
+  } else {
+    fb.style.color = '#a14c44';
+    fb.textContent = `${ok} von ${capsT.words.length} Wörtern richtig.` +
+      (caseErr ? ` 🔴 ${caseErr}× Groß oder klein falsch.` : '') +
+      (other ? ` 🟠 ${other}× fehlt ein Wort oder es gibt einen Tippfehler.` : '') +
+      (extra > 0 ? ` ${extra === 1 ? 'Ein Wort ist' : extra + ' Wörter sind'} zu viel.` : '') + ' Verbessere den Text und prüfe nochmal!';
+    beep(220,.15,'sawtooth',.05);
+  }
+}
+
+function capsDone(){
+  let bonus = 0;
+  if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
+  $('villaTitle').textContent = 'Text geschafft! 🎉';
+  $('villaSub').innerHTML = `Du hast <b>${capsT.earned} €</b> verdient` + (bonus ? ` + <b>${bonus} € Bonus</b>, weil beim ersten Prüfen alles richtig war! ⭐` : '.') +
+    ' Investiere dein Geld in deine Villa.';
+  $('nextBtn').textContent = 'Nächster Text ➜'; $('nextBtn').dataset.mode = '';
+  openVilla();
+}
+
 /* ================= Shop ================= */
 function openVilla(viewData){
   updateMoney(); $('villaOv').classList.remove('hidden');
@@ -1092,7 +1214,7 @@ function openVilla(viewData){
   $('shopCol').classList.toggle('hidden', !own); $('money2').classList.toggle('hidden', !own);
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
-  if (init3D()){ V.viewData = viewData || null; }
+  if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 1; V.goal = null; }
   start3D(); selectPlace(null);
 }
 function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
@@ -1123,6 +1245,7 @@ function renderShop(){
       d.appendChild(sw); s.appendChild(d);
     };
     colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof'); colorRow('Türfarbe', DOORS, 'door');
+    if (save.owned.house2){ colorRow('Haus 2: Wand', WALLS, 'wall2'); colorRow('Haus 2: Dach', ROOFS, 'roof2'); colorRow('Haus 2: Tür', DOORS, 'door2'); }
     return;
   }
   for (const it of SHOP.filter(x => x.cat === shopTab)){
@@ -1147,6 +1270,7 @@ function renderShop(){
       if (multi){ uid = save.nextUid++; save.inst.push({ uid, id: it.id }); } else save.owned[it.id] = true;
       persist(); updateMoney(); build3D(); renderShop();
       if (uid) selectPlace(uid);
+      if (it.id === 'house2') focusHouse(2);
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
@@ -1179,7 +1303,7 @@ function init3D(){
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(27, 23), new THREE.MeshStandardMaterial({ color:'#93ad7c', roughness:1 }));
   lawn.rotation.x = -Math.PI/2; lawn.position.set(0, 0.01, 0.5); lawn.receiveShadow = true; scene.add(lawn);
 
-  V = { ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
+  V = { tx:0, tz:1, goal:null, ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp = new THREE.Vector3();
   const aim = e => { const r = canvas.getBoundingClientRect();
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, V.camera); };
@@ -1193,7 +1317,9 @@ function init3D(){
     V.ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
     if (V.ptrs.size === 2){   // zweiter Finger: Zoomen statt Drehen/Verschieben
       if (V.move){ storePos(V.move.obj); V.move = null; }
-      V.drag = null; V.pinch = { d:pinchDist(), dist:V.dist }; return;
+      const p = [...V.ptrs.values()];
+      V.drag = null; V.goal = null;
+      V.pinch = { d:pinchDist(), dist:V.dist, mx:(p[0].x + p[1].x) / 2, my:(p[0].y + p[1].y) / 2, tx:V.tx, tz:V.tz }; return;
     }
     if (V.ptrs.size > 2) return;
     aim(e);
@@ -1211,11 +1337,17 @@ function init3D(){
   });
   canvas.addEventListener('pointermove', e => {
     if (V.ptrs.has(e.pointerId)) V.ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (V.pinch && V.ptrs.size >= 2){ setZoom(V.pinch.dist * V.pinch.d / Math.max(20, pinchDist())); return; }
+    if (V.pinch && V.ptrs.size >= 2){
+      setZoom(V.pinch.dist * V.pinch.d / Math.max(20, pinchDist()));
+      const p = [...V.ptrs.values()], dx = (p[0].x + p[1].x) / 2 - V.pinch.mx, dy = (p[0].y + p[1].y) / 2 - V.pinch.my;
+      const k = V.dist * .0025, a = V.angle;
+      panTo(V.pinch.tx - dx * k * Math.cos(a) - dy * k * Math.sin(a), V.pinch.tz + dx * k * Math.sin(a) - dy * k * Math.cos(a));
+      return;
+    }
     if (V.move){
       aim(e);
       if (ray.ray.intersectPlane(plane, hp)){
-        V.move.obj.position.x = Math.max(-12.5, Math.min(12.5, hp.x + V.move.ox));
+        V.move.obj.position.x = Math.max(-12.5, Math.min(V.maxX || 12.5, hp.x + V.move.ox));
         V.move.obj.position.z = Math.max(-10, Math.min(11, hp.z + V.move.oz));
       }
       return;
@@ -1233,11 +1365,15 @@ function init3D(){
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(V.dist + e.deltaY * 0.03); }, { passive:false });
   $('zoomIn').onclick = () => setZoom(V.dist - 4);
+  $('focus1').onclick = () => focusHouse(1);
+  $('focus2').onclick = () => focusHouse(2);
   $('zoomOut').onclick = () => setZoom(V.dist + 4);
   window.addEventListener('resize', size3D);
   return true;
 }
 
+function panTo(x, z){ if (!V) return; V.tx = Math.max(-14, Math.min((V.maxX || 12.5) + 2, x)); V.tz = Math.max(-12, Math.min(14, z)); V.idle = 0; }
+function focusHouse(n){ if (!V) return; V.goal = { x: n === 2 ? H2X : 0, z: 1 }; V.idle = 0; }
 function setZoom(d){ if (V){ V.dist = Math.max(10, Math.min(50, d)); V.idle = 0; } }
 function size3D(){
   if (!V) return;
@@ -1258,8 +1394,10 @@ function start3D(){
     if (!V.drag && !V.sel){ V.idle += dt; if (V.idle > 2.5) V.angle += dt * 0.12; }
     updateRing(now / 1000);
     const r = V.dist;
-    V.camera.position.set(Math.sin(V.angle) * Math.cos(V.elev) * r, 1.5 + Math.sin(V.elev) * r, Math.cos(V.angle) * Math.cos(V.elev) * r);
-    V.camera.lookAt(0, 2.2, 1);
+    if (V.goal){ V.tx += (V.goal.x - V.tx) * Math.min(1, dt * 5); V.tz += (V.goal.z - V.tz) * Math.min(1, dt * 5);
+      if (Math.abs(V.goal.x - V.tx) + Math.abs(V.goal.z - V.tz) < .02) V.goal = null; }
+    V.camera.position.set(V.tx + Math.sin(V.angle) * Math.cos(V.elev) * r, 1.5 + Math.sin(V.elev) * r, V.tz + Math.cos(V.angle) * Math.cos(V.elev) * r);
+    V.camera.lookAt(V.tx, 2.2, V.tz);
     for (const a of V.anim) a(now / 1000, dt);
     V.renderer.render(V.scene, V.camera);
     V.raf = requestAnimationFrame(loop);
@@ -1565,6 +1703,45 @@ function build3D(){
     V.anim.push(t => bulbs.forEach((b, i) => { b.material.emissiveIntensity = (Math.sin(t * 4 + i * .7) > 0) ? 1.2 : .2; }));
   }
 
+  // ---------- Zweites Haus auf dem Nachbargrundstück ----------
+  V.maxX = o.house2 ? H2X + 12.5 : 12.5;
+  if (o.house2){
+    const ox = H2X, lawn2 = add(new THREE.Mesh(new THREE.PlaneGeometry(27, 23), M(o.snow ? '#f2f7fb' : '#93ad7c', { roughness:1 })));
+    lawn2.rotation.x = -Math.PI/2; lawn2.position.set(ox, .012, .5); lawn2.castShadow = false;
+    const w2 = M(st.wall2 || '#c6d4df'), r2 = M(st.roof2 || '#5a6270', { roughness:.6 });
+    const W2 = 7, D2 = 6, H2 = 3, t2 = base + H2;
+    box(W2 + .5, base, D2 + .5, stone, ox, base/2, 0);
+    box(W2, H2, D2, w2, ox, base + H2/2, 0);
+    box(W2 + .1, .2, D2 + .1, white, ox, t2 - .1, 0);
+    const gh2 = 2.3, gs = new THREE.Shape();
+    gs.moveTo(-W2/2, 0); gs.lineTo(W2/2, 0); gs.lineTo(0, gh2); gs.lineTo(-W2/2, 0);
+    const g2 = add(new THREE.Mesh(new THREE.ExtrudeGeometry(gs, { depth:D2, bevelEnabled:false }), w2)); g2.position.set(ox, t2, -D2/2);
+    const ex2 = W2/2 + .6, ey2 = t2 - .6 * gh2 / (W2/2), ry2 = t2 + gh2 + .12;
+    const sl2 = Math.hypot(ex2, ry2 - ey2), an2 = Math.atan2(ry2 - ey2, ex2);
+    const sL = box(sl2, .22, D2 + 1, r2, ox - ex2/2, (ey2 + ry2)/2, 0); sL.rotation.z = an2;
+    const sR = box(sl2, .22, D2 + 1, r2, ox + ex2/2, (ey2 + ry2)/2, 0); sR.rotation.z = -an2;
+    box(.3, .3, D2 + 1.05, r2, ox, ry2, 0);
+    if (o.snow){ box(sl2, .12, D2 + 1, snowM, 0, .16, 0, sL); box(sl2, .12, D2 + 1, snowM, 0, .16, 0, sR); }
+    box(.6, 1.4, .6, M('#9b4a3a'), ox + 1.8, t2 + 1.5, -1.2);
+    const wy = base + 1.65;
+    win(ox - 2.1, wy, D2/2 + .05); win(ox + 2.1, wy, D2/2 + .05);
+    win(ox + W2/2 + .05, wy, 0, Math.PI/2); win(ox - W2/2 - .05, wy, 0, -Math.PI/2); win(ox, wy, -D2/2 - .05, Math.PI);
+    box(1.3, 2.2, .14, M(st.door2 || st.door || DOORS[0]), ox, base + 1.1, D2/2 + .05);
+    box(2, .14, 1, r2, ox, base + 2.5, D2/2 + .45);
+    box(1.9, .15, .8, stone, ox, .08, D2/2 + .5);
+    box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), ox, .03, D2/2 + 4.9);
+    if (o.fence){
+      const pm = M('#ffffff');
+      for (let x = ox - 13; x <= ox + 13.01; x += 1) if (Math.abs(x - ox) > 1.2) box(.14, 1, .14, pm, x, .5, 11.5);
+      for (let z = -10; z < 11.5; z += 1){ box(.14, 1, .14, pm, ox - 13, .5, z); box(.14, 1, .14, pm, ox + 13, .5, z); }
+      const rail = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1);
+        for (const y of [.35, .8]){ const r = box(len, .08, .06, pm, (x1 + x2)/2, y, (z1 + z2)/2); r.rotation.y = -Math.atan2(z2 - z1, x2 - x1); } };
+      rail(ox - 13, 11.5, ox - 1.2, 11.5); rail(ox + 1.2, 11.5, ox + 13, 11.5);
+      rail(ox - 13, -10, ox - 13, 11.5); rail(ox + 13, -10, ox + 13, 11.5);
+    }
+  }
+  $('houseBtns').classList.toggle('hidden', !o.house2);
+
   // ---------- verschiebbare Objekte ----------
   V.movables = [];
   const item = (id, dx, dz, fn) => {
@@ -1854,11 +2031,13 @@ document.querySelectorAll('[data-tags]').forEach(el => {
 });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('prepStart').onclick = startPrep;
+$('capsStart').onclick = startCaps;
 $('nextBtn').onclick = () => {
   closeVilla();
   if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
   if (level === 'P'){ startPrep(); return; }
+  if (level === 'T'){ startCaps(); return; }
   sIdx++; loadSentence();
 };
 $('villaBtn').onclick = () => {
@@ -1887,7 +2066,7 @@ function cloud(){
 }
 const normCode = c => c.trim().toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ẞ/g,'SS').replace(/\s+/g,'');
 const VISIT_PRICE = 100;   // so viel kostet es, die Villa eines anderen Kindes zu besuchen
-function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door, seen:save.seen || {} }; }
+function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door, wall2:save.wall2, roof2:save.roof2, door2:save.door2, seen:save.seen || {} }; }
 async function uploadVilla(){
   if (!save.profile || !cloudOn()) return;
   try {
@@ -1903,6 +2082,7 @@ function applyServerVilla(money, d){
   save.owned = d.owned || {}; save.inst = d.inst || []; save.nextUid = d.nextUid || (save.inst.reduce((m, i) => Math.max(m, i.uid), 0) + 1);
   save.seen = d.seen || {};
   save.wall = d.wall || WALLS[0]; save.roof = d.roof || ROOFS[0]; save.door = d.door || DOORS[0];
+  save.wall2 = d.wall2; save.roof2 = d.roof2; save.door2 = d.door2;
 }
 function freshVilla(){ save.seen = {}; save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
 function updateLoginLabel(){ $('classBtn').textContent = save.profile ? '👤 ' + save.profile.name : '👥 Anmelden'; }
