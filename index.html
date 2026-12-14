@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Villa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#33384a">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>Wortarten-Villa</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -13,7 +19,33 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
     font-family:'Avenir Next','Nunito','Segoe UI',system-ui,sans-serif;-webkit-user-select:none;user-select:none;
     -webkit-touch-callout:none;overscroll-behavior:none}
-  body{display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation}
+  body{display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent}
+  textarea,input,select{-webkit-user-select:text;user-select:text}
+  header{padding-top:max(.55rem, env(safe-area-inset-top))!important;padding-left:max(.9rem, env(safe-area-inset-left))!important;padding-right:max(.9rem, env(safe-area-inset-right))!important}
+  main{-webkit-overflow-scrolling:touch;padding-bottom:max(1rem, env(safe-area-inset-bottom))}
+  header{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  header::-webkit-scrollbar{display:none}
+  header > *{flex-shrink:0}
+  header h1{flex:1 0 auto!important}
+  @media (max-width:1320px){ header .lbl{display:none} header h1{font-size:1.05rem} header .pill{padding:.3rem .6rem} }
+  @media (max-width:860px){ #lvlPill{display:none} header h1 .t2{display:none} }
+  /* größere Tippflächen auf Touch-Geräten (iPad) */
+  @media (pointer:coarse){
+    header .hbtn, header select{min-height:2.6rem;min-width:2.6rem}
+    .speak, #sentTrans .speak{padding:.55rem 1rem;min-height:2.5rem}
+    .tab{padding:.55rem 1rem}
+    .item button{min-height:2.6rem;min-width:3.2rem}
+    .shopcat, .item .nm{font-size:1.05rem}
+    .sw{width:2.4rem!important;height:2.4rem!important}
+    #custBar button{min-height:2.3rem;padding:.3rem .7rem}
+    #custBar .sw{width:2rem!important;height:2rem!important}
+    #custBar .pat{width:2.3rem;height:2.3rem}
+    #placeBar button{min-height:2.4rem}
+    #zoomBtns button{width:3.1rem;height:3.1rem}
+    #houseBtns button{min-height:2.6rem;padding:.3rem .8rem}
+    .closeX{min-height:2.6rem}
+    .chip{padding:.45rem .9rem}
+  }
   button{font:inherit;color:inherit;cursor:pointer}
   .hidden{display:none!important}
 
@@ -46,7 +78,7 @@
   .tw{font-weight:800}
   .pair{display:inline-flex;gap:.35rem;align-items:baseline;background:#fff;border-radius:10px;padding:.15rem .5rem;font-size:1.1rem}
 
-  #fields{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  #fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .field{border-radius:18px;padding:.7rem .8rem 1.4rem;min-height:9.5rem;min-width:0;border:4px dashed;background:#fff;display:flex;flex-direction:column;
     transition:transform .15s, background .2s;position:relative;overflow:hidden;overflow-wrap:break-word}
   .field h3{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:.1rem .3rem;flex-wrap:wrap;min-width:0}
@@ -88,6 +120,8 @@
   #noMoneyToast.show{transform:translate(-50%,0)}
   #fields.capsmode{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   @media (max-width:760px){#fields.capsmode{grid-template-columns:1fr}}
+  main.typing #sentenceCard{position:sticky;top:0;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+  main.typing .capstext{font-size:1.1rem;padding:.45rem .7rem}
   .capstext{font-size:1.45rem;font-weight:700;line-height:1.6;letter-spacing:.03em;background:#f4efe2;border-radius:12px;padding:.7rem .9rem}
   .capsbox{display:flex;flex-direction:column;gap:.6rem;background:#fff;border-radius:16px;padding:.9rem}
   .capsbox textarea{font:inherit;font-size:1.3rem;line-height:1.5;padding:.6rem .7rem;border-radius:12px;border:2px solid #cbd5e0;resize:vertical;width:100%;box-sizing:border-box}
@@ -183,15 +217,15 @@
 </head>
 <body>
 <header>
-  <h1>🏡 Wortarten-Villa</h1>
+  <h1>🏡<span class="t2"> <span class="lbl">Wortarten-</span>Villa</span></h1>
   <span class="pill" id="lvlPill">Stufe 1</span>
   <span class="pill" id="progPill">Satz 1</span>
   <span class="pill" id="money">💰 0 €</span>
-  <button class="hbtn" id="transBtn">🌍 Übersetzung: an</button>
+  <button class="hbtn" id="transBtn" title="Übersetzung an/aus" aria-label="Übersetzung an oder aus">🌍 an</button>
   <select id="langSel" aria-label="Sprache für Übersetzung"></select>
-  <button class="hbtn" id="villaBtn">Meine Villa</button>
-  <button class="hbtn" id="classBtn">👥 Anmelden</button>
-  <button class="hbtn" id="menuBtn">Menü</button>
+  <button class="hbtn" id="villaBtn" title="Meine Villa" aria-label="Meine Villa">🏠<span class="lbl"> Meine Villa</span></button>
+  <button class="hbtn" id="classBtn" title="Anmelden / Meine Klasse" aria-label="Anmelden / Meine Klasse">👥 Anmelden</button>
+  <button class="hbtn" id="menuBtn" title="Menü" aria-label="Menü">☰<span class="lbl"> Menü</span></button>
 </header>
 
 <main id="game">
@@ -218,9 +252,12 @@
       <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
+      <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
+    </div>
+    <h3 style="margin:.4rem 0 .2rem">✨ Extra-Übungen</h3>
+    <div class="levels">
       <button class="lvl" id="prepStart" style="background:#eef1f3"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#4f7f80">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
       <button class="lvl" id="capsStart" style="background:#f1eef4"><b>🔠 Groß- und Kleinschreibung</b><div class="tags"><span class="tag" style="background:#7a6a96">TEXT IN GROSSBUCHSTABEN → richtig abtippen</span></div><p style="margin:.4rem 0 0">5 € pro richtigem Wort</p></button>
-      <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
     <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
   </div>
@@ -703,7 +740,7 @@ fillLangSel($('langSel')); fillLangSel($('langSel2'));
 
 function applyTransSetting(){
   const on = save.showTrans;
-  $('transBtn').textContent = '🌍 Übersetzung: ' + (on ? 'an' : 'aus');
+  $('transBtn').innerHTML = '🌍<span class="lbl"> Übersetzung:</span> ' + (on ? 'an' : 'aus');
   $('transBtn').classList.toggle('off', !on);
   $('transChk').checked = on;
   $('langSel').classList.toggle('hidden', !on);
@@ -1151,6 +1188,9 @@ function startCaps(){
       <li><b>Namen</b> wie Lena oder Berlin</li></ul>
       Alles andere schreibt man <b>klein</b>.</div>`;
   $('capsCheck').onclick = checkCaps;
+  const ci = $('capsInput');
+  ci.onfocus = () => { $('game').classList.add('typing'); setTimeout(() => ci.scrollIntoView({ block:'center', behavior:'smooth' }), 350); };
+  ci.onblur = () => $('game').classList.remove('typing');
   setTimeout(() => $('capsInput').focus(), 50);
 }
 
@@ -2090,7 +2130,7 @@ function applyServerVilla(money, d){
   save.wall2 = d.wall2; save.roof2 = d.roof2; save.door2 = d.door2;
 }
 function freshVilla(){ save.seen = {}; save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
-function updateLoginLabel(){ $('classBtn').textContent = save.profile ? '👤 ' + save.profile.name : '👥 Anmelden'; }
+function updateLoginLabel(){ $('classBtn').innerHTML = save.profile ? '👤 ' + esc(save.profile.name) : '👥<span class="lbl"> Anmelden</span>'; }
 
 function showLogin(msg){
   $('classBody').innerHTML = `<p>Melde dich mit deinem <b>Code</b> an (z. B. <b>Affe1</b>). Den bekommst du von deiner Lehrkraft.
