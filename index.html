@@ -128,7 +128,7 @@
   #leftCol{position:sticky;top:3.6rem;align-self:start}
   #view3d{position:relative;border-radius:16px;overflow:hidden;background:#c9d8e1;aspect-ratio:4/3;touch-action:none}
   #villaCanvas{width:100%;height:100%;display:block;cursor:grab}
-  #view3d .tip{position:absolute;left:.6rem;bottom:.5rem;background:rgba(255,255,255,.8);border-radius:99px;padding:.15rem .6rem;font-size:.8rem;font-weight:600}
+  #view3d .tip{max-width:calc(100% - 4.5rem);position:absolute;left:.6rem;bottom:.5rem;background:rgba(255,255,255,.8);border-radius:99px;padding:.15rem .6rem;font-size:.8rem;font-weight:600}
   #placeBar{position:absolute;left:.5rem;right:.5rem;top:.5rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;
     background:rgba(255,255,255,.92);border-radius:14px;padding:.4rem .6rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}
   #placeBar b{flex:1;min-width:6rem}
@@ -163,6 +163,7 @@
   #houseBtns button{border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.25rem .6rem;font-weight:800}
   #zoomBtns{position:absolute;right:.5rem;bottom:.5rem;display:flex;flex-direction:column;gap:.35rem}
   #zoomBtns button{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.9);font-size:1.4rem;font-weight:800;line-height:1}
+  .closeX{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:.35rem .8rem;font-weight:800;font-size:1rem}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
   .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
   .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
@@ -239,7 +240,10 @@
   <div class="panel">
     <div class="row phead" style="justify-content:space-between">
       <h2 id="villaTitle">Satz geschafft! 🎉</h2>
-      <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
+      <div class="row" style="gap:.5rem">
+        <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
+        <button id="villaClose" class="closeX">✕ Schließen</button>
+      </div>
     </div>
     <p id="villaSub" style="margin-top:0"></p>
     <div id="villaWrap">
@@ -264,8 +268,8 @@
         <div id="shopList"></div>
       </div>
     </div>
-    <div class="row" style="justify-content:flex-end;margin-top:1rem;position:sticky;bottom:-1.3rem;background:var(--bg);padding:.7rem 0">
-      <button class="big" id="nextBtn">Weiter zum nächsten Satz ➜</button>
+    <div class="row" style="display:none;justify-content:flex-end;margin-top:1rem;position:sticky;bottom:-1.3rem;background:var(--bg);padding:.7rem 0">
+      <button class="big" id="nextBtn" style="display:none">Weiter zum nächsten Satz ➜</button>
     </div>
   </div>
 </div>
@@ -2032,6 +2036,7 @@ document.querySelectorAll('[data-tags]').forEach(el => {
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('prepStart').onclick = startPrep;
 $('capsStart').onclick = startCaps;
+$('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
   closeVilla();
   if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
