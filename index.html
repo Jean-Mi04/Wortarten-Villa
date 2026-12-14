@@ -201,7 +201,18 @@
   .vcard b{font-size:1.1rem}
   .vcard small{opacity:.7}
   .msg{background:#f4efe2;border:2px solid #ddd2b5;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
-  #houseBtns{position:absolute;left:.5rem;bottom:2.4rem;display:flex;gap:.35rem}
+  #houseBtns{position:absolute;left:.5rem;top:3.6rem;display:flex;gap:.35rem}
+  #dpad{position:absolute;left:.5rem;bottom:.5rem;display:grid;grid-template-columns:repeat(3,2.6rem);grid-template-rows:repeat(2,2.6rem);gap:.25rem}
+  #dpad button{border:2px solid var(--ink);background:rgba(255,255,255,.88);border-radius:10px;font-size:1rem;font-weight:800;touch-action:none;-webkit-user-select:none;user-select:none}
+  #dpad button:active, #dpad button.on{background:var(--ink);color:#fff}
+  #dpad [data-dir=up]{grid-column:2}
+  #dpad [data-dir=left]{grid-column:1;grid-row:2}
+  #dpad [data-dir=down]{grid-column:2;grid-row:2}
+  #dpad [data-dir=right]{grid-column:3;grid-row:2}
+  @media (pointer:coarse){ #dpad{grid-template-columns:repeat(3,3.1rem);grid-template-rows:repeat(2,3.1rem)} }
+  #view3d .tip{left:10.5rem!important}
+  #timerPill{background:#e2ddd3;color:var(--ink);font-size:1.05rem}
+  #timerPill.warn{background:#a65a52;color:#fff;animation:pulse 1s infinite}
   #houseBtns button{border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.25rem .6rem;font-weight:800}
   #zoomBtns{position:absolute;right:.5rem;bottom:.5rem;display:flex;flex-direction:column;gap:.35rem}
   #zoomBtns button{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.9);font-size:1.4rem;font-weight:800;line-height:1}
@@ -306,6 +317,7 @@
     <div class="row phead" style="justify-content:space-between">
       <h2 id="villaTitle">Satz geschafft! 🎉</h2>
       <div class="row" style="gap:.5rem">
+        <span class="pill hidden" id="timerPill" title="Zeit zum Gestalten">⏱ 5:00</span>
         <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
         <button id="villaClose" class="closeX">✕ Schließen</button>
       </div>
@@ -314,6 +326,10 @@
     <div id="villaWrap">
       <div id="leftCol"><div id="view3d">
         <canvas id="villaCanvas"></canvas>
+        <div id="dpad" aria-label="Bewegen">
+          <button data-dir="up" aria-label="vor">▲</button>
+          <button data-dir="left" aria-label="links">◀</button><button data-dir="down" aria-label="zurück">▼</button><button data-dir="right" aria-label="rechts">▶</button>
+        </div>
         <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button></div>
         <div id="zoomBtns"><button id="zoomIn" aria-label="Näher heran">＋</button><button id="zoomOut" aria-label="Weiter weg">－</button></div>
         <div class="tip" id="tip3d">👆 1 Finger = drehen · 2 Finger = zoomen &amp; schieben · Objekt antippen = verschieben</div>
@@ -734,6 +750,7 @@ const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed
   'bouncy','treehouse','windmill','statue','lighthouse','yacht','ufo','jet','rocket']);
 const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a45c'];
 const COLOR_PRICE = 20;
+const DESIGN_TIME = 300;   // Sekunden Gestaltungszeit nach jeder gelösten Aufgabe (5 Minuten)
 const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
 const CUSTOM_PRICE = 10;   // Farbe eines Objekts ändern
 const PATTERN_PRICE = 15, FINISH_PRICE = 10;
@@ -1044,6 +1061,7 @@ function beep(f, d, type='sine', v=.08){
 
 function sentenceDone(){
   let bonus = 0;
+  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Satz geschafft! 🎉';
   $('villaSub').textContent = ''; showGain(earnedThisSentence + bonus);
@@ -1195,6 +1213,7 @@ function answerPrep(t, o, b){
 
 function prepDone(){
   let bonus = 0;
+  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Runde geschafft! 🎉';
   $('villaSub').textContent = ''; showGain(prep.earned + bonus);
@@ -1300,6 +1319,7 @@ function checkCaps(){
 
 function capsDone(){
   let bonus = 0;
+  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Text geschafft! 🎉';
   $('villaSub').textContent = ''; showGain(capsT.earned + bonus);
@@ -1308,15 +1328,44 @@ function capsDone(){
 }
 
 /* ================= Shop ================= */
+let designTick = 0;
+function fmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function designLeft(){ return save.designLeft == null ? DESIGN_TIME : save.designLeft; }
+function startDesignTimer(){
+  clearInterval(designTick);
+  const pill = $('timerPill'); pill.classList.remove('hidden');
+  let last = performance.now(), sinceSave = 0;
+  const tick = () => {
+    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    save.designLeft = Math.max(0, designLeft() - dt); sinceSave += dt;
+    if (sinceSave > 5){ sinceSave = 0; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }   // nur lokal, nicht jedes Mal hochladen
+    const left = save.designLeft;
+    pill.textContent = '⏱ ' + fmtTime(left);
+    pill.classList.toggle('warn', left <= 30);
+    if (left <= 0){
+      clearInterval(designTick); persist();
+      toast('⏰ Die Zeit zum Gestalten ist um – weiter geht’s mit Lernen!');
+      $('nextBtn').onclick();   // Villa schließen und weiterlernen
+    }
+  };
+  tick(); designTick = setInterval(tick, 250);
+}
+function stopDesignTimer(){ clearInterval(designTick); $('timerPill').classList.add('hidden'); persist(); }
 function openVilla(viewData){
-  updateMoney(); $('villaOv').classList.remove('hidden');
   const own = !viewData;
+  if (own && designLeft() <= 0){
+    toast('⏰ Deine Gestaltungszeit ist aufgebraucht. Löse erst eine Aufgabe – dann hast du wieder ' + DESIGN_TIME / 60 + ' Minuten!');
+    if ($('nextBtn').dataset.mode !== 'view') $('nextBtn').onclick();   // nach einer Aufgabe direkt weiter
+    return;
+  }
+  updateMoney(); $('villaOv').classList.remove('hidden');
   $('shopCol').classList.toggle('hidden', !own); $('money2').classList.toggle('hidden', !own);
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
   start3D(); selectPlace(null);
   if (!save.tipSeen){ save.tipSeen = true; persist(); setTimeout(() => $('tip3d').classList.add('hidden'), 9000); }
+  if (own) startDesignTimer(); else $('timerPill').classList.add('hidden');
 }
 // kurz groß in der Mitte: „+30 €“
 function showGain(amount){
@@ -1324,7 +1373,7 @@ function showGain(amount){
   const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
   document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
+function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); stopDesignTimer(); if (V){ V.viewData = null; V.keys = {}; } }
 
 function renderShop(){
   $('tabs').innerHTML = '';
@@ -1471,13 +1520,26 @@ function init3D(){
   canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(V.dist + e.deltaY * 0.03); }, { passive:false });
   $('zoomIn').onclick = () => setZoom(V.dist - 4);
   $('focus1').onclick = () => focusHouse(1);
+  V.keys = {};
+  document.querySelectorAll('#dpad button').forEach(b => {
+    const d = b.dataset.dir, on = e => { e.preventDefault(); V.keys[d] = true; b.classList.add('on'); }, off = () => { V.keys[d] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, off));
+  });
+  const KEYMAP = { w:'up', arrowup:'up', s:'down', arrowdown:'down', a:'left', arrowleft:'left', d:'right', arrowright:'right' };
+  const keyHandler = down => e => {
+    const d = KEYMAP[e.key.toLowerCase()];
+    if (!d || $('villaOv').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); V.keys[d] = down;
+  };
+  window.addEventListener('keydown', keyHandler(true)); window.addEventListener('keyup', keyHandler(false));
   $('focus2').onclick = () => focusHouse(2);
   $('zoomOut').onclick = () => setZoom(V.dist + 4);
   window.addEventListener('resize', size3D);
   return true;
 }
 
-function panTo(x, z){ if (!V) return; V.tx = Math.max(-14, Math.min((V.maxX || 12.5) + 2, x)); V.tz = Math.max(-12, Math.min(14, z)); V.idle = 0; }
+// Blickziel bewegen – aber nur in der Nähe der Häuser
+function panTo(x, z){ if (!V) return; V.tx = Math.max(-10, Math.min((V.maxX || 12.5) - 2.5, x)); V.tz = Math.max(-8, Math.min(12, z)); V.idle = 0; }
 function focusHouse(n){ if (!V) return; V.goal = { x: n === 2 ? H2X : 0, z: 3 }; V.idle = 0; }
 function setZoom(d){ if (V){ V.dist = Math.max(10, Math.min(50, d)); V.idle = 0; } }
 function size3D(){
@@ -1503,6 +1565,11 @@ function start3D(){
       if (Math.abs(V.goal.x - V.tx) + Math.abs(V.goal.z - V.tz) < .02) V.goal = null; }
     V.camera.position.set(V.tx + Math.sin(V.angle) * Math.cos(V.elev) * r, 1.5 + Math.sin(V.elev) * r, V.tz + Math.cos(V.angle) * Math.cos(V.elev) * r);
     V.camera.lookAt(V.tx, 2.2, V.tz);
+    const k = V.keys || {}, fw = (k.up ? 1 : 0) - (k.down ? 1 : 0), rt = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+    if (fw || rt){   // in Blickrichtung laufen
+      const sp = 9 * dt, a = V.angle; V.goal = null;
+      panTo(V.tx - Math.sin(a) * fw * sp + Math.cos(a) * rt * sp, V.tz - Math.cos(a) * fw * sp - Math.sin(a) * rt * sp);
+    }
     for (const a of V.anim) a(now / 1000, dt);
     V.renderer.render(V.scene, V.camera);
     V.raf = requestAnimationFrame(loop);
