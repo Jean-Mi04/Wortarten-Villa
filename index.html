@@ -206,6 +206,26 @@
   #zoomBtns{position:absolute;right:.5rem;bottom:.5rem;display:flex;flex-direction:column;gap:.35rem}
   #zoomBtns button{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.9);font-size:1.4rem;font-weight:800;line-height:1}
   .closeX{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:.35rem .8rem;font-weight:800;font-size:1rem}
+  .acc{background:#fff;border-radius:14px;border:2px solid #e2ddd3;overflow:hidden}
+  .acc.open{border-color:var(--ink)}
+  .acch{width:100%;display:flex;align-items:center;gap:.5rem;padding:.65rem .8rem;background:none;border:0;font-weight:800;font-size:1rem;text-align:left;min-height:2.9rem}
+  .acch .acct{flex:1}
+  .acch .accs{font-size:.8rem;font-weight:700;opacity:.65;display:flex;align-items:center;gap:.3rem}
+  .acch .chev{font-size:.9rem;opacity:.6}
+  .acc.open .acch{background:#f3eee4}
+  .accb{padding:.55rem .7rem .7rem;display:flex;flex-direction:column;gap:.45rem}
+  .acchint{font-size:.75rem;opacity:.65}
+  .dot{display:inline-block;width:1rem;height:1rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #aaa}
+  #shopList{gap:.45rem!important}
+  #shopList .accb .item{border-width:1px}
+  #custBar{gap:.4rem!important;background:transparent!important;padding:0!important}
+  #custBar .accb .row2 .lbl{min-width:7rem;font-size:.8rem;font-weight:700}
+  #custBar .patb{display:inline-flex;align-items:center;gap:.3rem}
+  #custBar .patb .pat{display:inline-block;width:1.4rem;height:1.4rem;border-radius:5px;background-size:cover;border:1px solid #ccc}
+  .more{position:relative}
+  #moreMenu{position:absolute;right:0;top:calc(100% + .3rem);background:#fff;border-radius:12px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem;
+    box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:10;min-width:10rem}
+  #moreMenu.hidden{display:none}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
   .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
   .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
@@ -301,15 +321,15 @@
           <b id="placeName"></b>
           <span class="ptip">Mit dem Finger verschieben</span>
           <button id="rotBtn">↻ Drehen</button>
-          <button id="resetPosBtn">↺ Alter Platz</button>
-          <button id="sellBtn">🗑️ Verkaufen</button>
+          <span class="more"><button id="moreBtn" aria-label="Mehr">⋯</button>
+            <span id="moreMenu" class="hidden"><button id="resetPosBtn">↺ Alter Platz</button><button id="sellBtn">🗑️ Verkaufen</button></span></span>
           <button id="donePlace" class="go">✓ Fertig</button>
         </div>
         <div id="no3d" class="hidden">Für die 3D-Villa braucht das Gerät beim ersten Öffnen Internet.</div>
       </div>
       <div id="custBar" class="hidden"></div></div>
       <div id="shopCol">
-        <div class="tabs" id="tabs"></div>
+        <div class="tabs hidden" id="tabs"></div>
         <div id="shopList"></div>
       </div>
     </div>
@@ -1307,35 +1327,33 @@ function showGain(amount){
 function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); if (V) V.viewData = null; }
 
 function renderShop(){
-  const tabs = $('tabs'); tabs.innerHTML = '';
-  for (const c of CATS){
-    const all = SHOP.filter(s => s.cat === c.id), own = all.filter(s => save.owned[s.id] || countOf(save, s.id)).length;
-    const b = document.createElement('button');
-    b.className = 'tab' + (shopTab === c.id ? ' on' : '');
-    b.innerHTML = c.label + (all.length ? ` <small>${own}/${all.length}</small>` : '');
-    b.onclick = () => { shopTab = c.id; renderShop(); };
-    tabs.appendChild(b);
-  }
+  $('tabs').innerHTML = '';
   const s = $('shopList'); s.innerHTML = '';
-  if (shopTab === 'colors'){
-    const colorRow = (title, list, key) => {
-      const d = document.createElement('div'); d.className = 'item';
-      d.innerHTML = `<span class="ic">🎨</span><span class="nm">${title}<br><small>${COLOR_PRICE} € pro Farbe</small></span>`;
-      const sw = document.createElement('div'); sw.className = 'swatches';
-      for (const c of list){
-        const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
-        b.style.background = c; b.setAttribute('aria-label', 'Farbe');
-        b.onclick = () => { if (save[key] === c) return; if (!pay(COLOR_PRICE, b)) return;
-          save[key] = c; persist(); updateMoney(); build3D(); renderShop(); beep(700,.08); };
-        sw.appendChild(b);
-      }
-      d.appendChild(sw); s.appendChild(d);
-    };
-    colorRow('Wandfarbe', WALLS, 'wall'); colorRow('Dachfarbe', ROOFS, 'roof'); colorRow('Türfarbe', DOORS, 'door');
-    if (save.owned.house2){ colorRow('Haus 2: Wand', WALLS, 'wall2'); colorRow('Haus 2: Dach', ROOFS, 'roof2'); colorRow('Haus 2: Tür', DOORS, 'door2'); }
-    return;
+  for (const c of CATS){
+    const all = SHOP.filter(x => x.cat === c.id), own = all.filter(x => save.owned[x.id] || countOf(save, x.id)).length;
+    accSection(s, c.label, all.length ? own + ' / ' + all.length : '', shopTab === c.id,
+      () => { shopTab = shopTab === c.id ? null : c.id; renderShop(); }, b => (c.id === 'colors' ? shopColors : shopItems)(b, c.id));
   }
-  for (const it of SHOP.filter(x => x.cat === shopTab)){
+}
+function shopColors(s){
+  const colorRow = (title, list, key) => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = `<span class="nm">${title}<br><small>${COLOR_PRICE} € pro Farbe</small></span>`;
+    const sw = document.createElement('div'); sw.className = 'swatches';
+    for (const c of list){
+      const b = document.createElement('button'); b.className = 'sw' + (save[key] === c ? ' on' : '');
+      b.style.background = c; b.setAttribute('aria-label', 'Farbe');
+      b.onclick = () => { if (save[key] === c) return; if (!pay(COLOR_PRICE, b)) return;
+        save[key] = c; persist(); updateMoney(); build3D(); renderShop(); beep(700,.08); };
+      sw.appendChild(b);
+    }
+    d.appendChild(sw); s.appendChild(d);
+  };
+  colorRow('Wand', WALLS, 'wall'); colorRow('Dach', ROOFS, 'roof'); colorRow('Tür', DOORS, 'door');
+  if (save.owned.house2){ colorRow('Haus 2: Wand', WALLS, 'wall2'); colorRow('Haus 2: Dach', ROOFS, 'roof2'); colorRow('Haus 2: Tür', DOORS, 'door2'); }
+}
+function shopItems(s, cat){
+  for (const it of SHOP.filter(x => x.cat === cat)){
     const multi = MOVABLE.has(it.id), n = multi ? countOf(save, it.id) : 0;
     const owned = multi ? n > 0 : !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
     const d = document.createElement('div'); d.className = 'item' + (owned ? ' owned' : '');
@@ -1349,7 +1367,7 @@ function renderShop(){
       d.appendChild(p);
     }
     const b = document.createElement('button');
-    if (!multi && owned){ b.textContent = '✓ gekauft'; b.disabled = true; }
+    if (!multi && owned){ b.textContent = '✓'; b.disabled = true; b.title = 'gekauft'; }
     else { b.textContent = (multi && n ? '+1 · ' : '') + it.price + ' €'; b.disabled = locked || save.money < it.price; }
     b.onclick = () => {
       if (!pay(it.price, b)) return;
@@ -1497,6 +1515,7 @@ function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
 function findMovable(uid){ return V && (V.movables || []).find(m => m.userData.uid === uid); }
 function selectPlace(uid){
   if (!V) return;
+  if (uid !== V.sel){ custOpen = null; $('moreMenu').classList.add('hidden'); }
   V.sel = uid;
   const inst = uid && save.inst.find(i => i.uid === uid), it = inst && SHOP.find(s => s.id === inst.id);
   $('placeBar').classList.toggle('hidden', !it);
@@ -1547,36 +1566,56 @@ function patternIcon(p){
   drawPattern(cv.getContext('2d'), p, 48); return cv.toDataURL();
 }
 
+// Aufklappbares Menü: Kopfzeile + Inhalt, immer nur eins offen
+function accSection(parent, title, summary, open, onToggle, build){
+  const wrap = document.createElement('div'); wrap.className = 'acc' + (open ? ' open' : '');
+  const h = document.createElement('button'); h.className = 'acch';
+  h.innerHTML = `<span class="acct">${title}</span><span class="accs">${summary || ''}</span><span class="chev">${open ? '▴' : '▾'}</span>`;
+  h.onclick = onToggle; wrap.appendChild(h);
+  if (open){ const b = document.createElement('div'); b.className = 'accb'; wrap.appendChild(b); build(b); }
+  parent.appendChild(wrap); return wrap;
+}
+
+let custOpen = null;
 function renderCust(inst){
   const bar = $('custBar'); bar.innerHTML = '';
-  const row = label => { const r = document.createElement('div'); r.className = 'row2'; r.innerHTML = `<span class="lbl">${label}</span>`; bar.appendChild(r); return r; };
   const btn = (r, html, on, cls, title, fn) => { const b = document.createElement('button'); b.innerHTML = html; if (cls) b.className = cls; if (on) b.classList.add('on');
     if (title) b.title = title; b.onclick = () => fn(b); r.appendChild(b); return b; };
+  const sec = (id, title, summary, build) => accSection(bar, title, summary, custOpen === id, () => { custOpen = custOpen === id ? null : id; renderCust(inst); }, build);
+  const dot = c => `<span class="dot" style="background:${c}"></span>`;
   // Farbe
-  const rc = row('🎨 Farbe ' + CUSTOM_PRICE + ' €');
-  btn(rc, '', !inst.c, 'sw orig', 'Originalfarbe', b => customize(inst, 'c', null, CUSTOM_PRICE, b));
-  for (const c of OBJ_COLORS){ const b = btn(rc, '', inst.c === c, 'sw', 'Farbe', b => customize(inst, 'c', c, CUSTOM_PRICE, b)); b.style.background = c; }
+  sec('c', '🎨 Farbe', inst.c ? dot(inst.c) : 'Original', b => {
+    b.insertAdjacentHTML('beforeend', `<div class="acchint">${CUSTOM_PRICE} € pro Farbe</div>`);
+    const r = document.createElement('div'); r.className = 'row2'; b.appendChild(r);
+    btn(r, '', !inst.c, 'sw orig', 'Originalfarbe', x => customize(inst, 'c', null, CUSTOM_PRICE, x));
+    for (const c of OBJ_COLORS){ const x = btn(r, '', inst.c === c, 'sw', 'Farbe', y => customize(inst, 'c', c, CUSTOM_PRICE, y)); x.style.background = c; }
+  });
   // Muster
-  const rp = row('🧩 Muster ' + PATTERN_PRICE + ' €');
-  btn(rp, 'uni', !inst.p, '', 'ohne Muster', b => customize(inst, 'p', null, PATTERN_PRICE, b));
-  for (const [k, name] of PATTERNS){ const b = btn(rp, '', inst.p === k, 'pat', name, b => customize(inst, 'p', k, PATTERN_PRICE, b)); b.style.backgroundImage = `url(${patternIcon(k)})`; }
+  sec('p', '🧩 Muster', inst.p ? PATTERNS.find(p => p[0] === inst.p)[1] : 'ohne', b => {
+    b.insertAdjacentHTML('beforeend', `<div class="acchint">${PATTERN_PRICE} € pro Muster</div>`);
+    const r = document.createElement('div'); r.className = 'row2'; b.appendChild(r);
+    btn(r, 'ohne', !inst.p, '', 'ohne Muster', x => customize(inst, 'p', null, PATTERN_PRICE, x));
+    for (const [k, name] of PATTERNS){ const x = btn(r, `<span class="pat" style="background-image:url(${patternIcon(k)})"></span>${name}`, inst.p === k, 'patb', name, y => customize(inst, 'p', k, PATTERN_PRICE, y)); }
+  });
   // Oberfläche
-  const rf = row('✨ Oberfläche ' + FINISH_PRICE + ' €');
-  btn(rf, 'normal', !inst.f, '', '', b => customize(inst, 'f', null, FINISH_PRICE, b));
-  for (const [k, name] of FINISH_LIST) btn(rf, name, inst.f === k, '', '', b => customize(inst, 'f', k, FINISH_PRICE, b));
+  sec('f', '✨ Oberfläche', inst.f ? FINISH_LIST.find(f => f[0] === inst.f)[1] : 'normal', b => {
+    b.insertAdjacentHTML('beforeend', `<div class="acchint">${FINISH_PRICE} € pro Oberfläche</div>`);
+    const r = document.createElement('div'); r.className = 'row2'; b.appendChild(r);
+    btn(r, 'normal', !inst.f, '', '', x => customize(inst, 'f', null, FINISH_PRICE, x));
+    for (const [k, name] of FINISH_LIST) btn(r, name, inst.f === k, '', '', x => customize(inst, 'f', k, FINISH_PRICE, x));
+  });
   // Tuning (nur Autos)
   if (inst.id === 'car' || inst.id === 'sports'){
-    const tn = inst.tune || {};
-    for (const t of TUNING){
-      const rt = row(t.label + ' ' + t.price + ' €');
-      if (t.values){
-        btn(rt, 'aus', !tn[t.k], 'tune', '', b => tune(inst, t.k, null, 0, b));
-        for (const [v, name] of t.values) btn(rt, name, tn[t.k] === v, 'tune', '', b => tune(inst, t.k, v, t.price, b));
-      } else {
-        btn(rt, 'aus', !tn[t.k], 'tune', '', b => tune(inst, t.k, null, 0, b));
-        btn(rt, 'an', !!tn[t.k], 'tune', '', b => tune(inst, t.k, true, t.price, b));
+    const tn = inst.tune || {}, n = Object.keys(tn).length;
+    sec('t', '🔧 Tuning', n ? n + (n === 1 ? ' Teil' : ' Teile') : 'keins', b => {
+      for (const t of TUNING){
+        const r = document.createElement('div'); r.className = 'row2'; b.appendChild(r);
+        r.innerHTML = `<span class="lbl">${t.label} <small>${t.price} €</small></span>`;
+        btn(r, 'aus', !tn[t.k], 'tune', '', x => tune(inst, t.k, null, 0, x));
+        if (t.values) for (const [v, name] of t.values) btn(r, name, tn[t.k] === v, 'tune', '', x => tune(inst, t.k, v, t.price, x));
+        else btn(r, 'an', !!tn[t.k], 'tune', '', x => tune(inst, t.k, true, t.price, x));
       }
-    }
+    });
   }
 }
 // Bezahlen: nur wenn genug Geld da ist – Schulden gibt es nicht
@@ -2259,8 +2298,9 @@ $('villaBtn').onclick = () => {
 };
 $('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
 $('rotBtn').onclick = rotateSel;
-$('resetPosBtn').onclick = resetSel;
-$('sellBtn').onclick = sellSel;
+$('resetPosBtn').onclick = () => { $('moreMenu').classList.add('hidden'); resetSel(); };
+$('sellBtn').onclick = () => { $('moreMenu').classList.add('hidden'); sellSel(); };
+$('moreBtn').onclick = () => $('moreMenu').classList.toggle('hidden');
 $('donePlace').onclick = () => selectPlace(null);
 $('resetBtn').onclick = () => {
   if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
@@ -2381,7 +2421,7 @@ async function openClass(){
     <button id="pRefresh" style="margin-left:.4rem">🔄 Aktualisieren</button>
     <button id="pLogout" style="margin-left:.2rem">Abmelden</button>
     <button id="pChangePw" style="margin-left:.2rem">🔑 Passwort ändern</button></p>
-    <p style="margin:.2rem 0">Eine Villa besuchen kostet <b>${VISIT_PRICE} €</b>. Du hast <b id="visitMoney">${save.money} €</b>.</p>
+
     <p class="hint" style="font-size:.85rem;opacity:.7">Auf einem geteilten iPad bitte nach dem Spielen abmelden.</p>
     <div id="vList">Lade Villen …</div>`;
   $('pRefresh').onclick = openClass;
