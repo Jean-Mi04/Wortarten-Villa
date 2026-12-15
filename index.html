@@ -240,6 +240,15 @@
   #moreMenu{position:absolute;right:0;top:calc(100% + .3rem);background:#fff;border-radius:12px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem;
     box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:10;min-width:10rem}
   #moreMenu.hidden{display:none}
+  .tscroll{overflow:auto;max-height:70vh;border-radius:12px;background:#fff}
+  .ttab{border-collapse:collapse;width:100%;font-size:.85rem}
+  .ttab th{position:sticky;top:0;background:#33384a;color:#fff;padding:.45rem .5rem;text-align:left;white-space:nowrap;z-index:1}
+  .ttab td{border-bottom:1px solid #e2ddd3;padding:.4rem .5rem;vertical-align:top}
+  .ttab tr:hover td{background:#f6f3ec}
+  .tcell{white-space:nowrap;font-size:.8rem}
+  .ttab td:nth-child(4), .ttab td:nth-child(5){white-space:nowrap}
+  .tok{color:#4f7a5a;font-weight:700} .tbad{color:#a14c44;font-weight:700}
+  .tact{white-space:nowrap} .tact button{margin:.1rem;border:2px solid var(--ink);background:#fff;border-radius:9px;padding:.2rem .5rem;font-weight:700}
   #no3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700}
   .tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
   .tab{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.95rem}
@@ -301,7 +310,17 @@
       <button class="lvl" id="prepStart" style="background:#eef1f3"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#4f7f80">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
       <button class="lvl" id="capsStart" style="background:#f1eef4"><b>🔠 Groß- und Kleinschreibung</b><div class="tags"><span class="tag" style="background:#7a6a96">TEXT IN GROSSBUCHSTABEN → richtig abtippen</span></div><p style="margin:.4rem 0 0">5 € pro richtigem Wort</p></button>
     </div>
-    <p style="font-size:.85rem;opacity:.7">Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
+    <p style="font-size:.85rem;opacity:.7"><button id="teacherBtn" style="border:0;background:none;text-decoration:underline;opacity:.8;margin-right:.6rem">👩‍🏫 Lehrkraft</button> Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="teacherOv">
+  <div class="panel" style="max-width:1300px">
+    <div class="row" style="justify-content:space-between">
+      <h2>👩‍🏫 Lehrkraft-Übersicht</h2>
+      <button class="closeX" id="teacherClose">✕ Schließen</button>
+    </div>
+    <div id="teacherBody"></div>
   </div>
 </div>
 
@@ -1017,6 +1036,7 @@ function tryPlace(it, field){
     document.querySelectorAll('.field').forEach(f => f.classList.remove('hintme'));
     flyCoin(field, '+' + pay + ' €');
     streak[t] = it.tries === 0 ? (streak[t]||0) + 1 : 0;
+    stat(level, 'right');
     totalRight[t] = (totalRight[t]||0) + 1;
     $('feedback').style.color = '#5b7f62';
     $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${it.word}“ ist ${T.is}.`;
@@ -1026,7 +1046,7 @@ function tryPlace(it, field){
   } else {
     it.tries++; perfect = false;
     streak[t] = 0; streak[it.type] = 0;
-    penalty(field);
+    penalty(field); stat(level, 'wrong');
     field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad');
     $('feedback').style.color = '#a65a52';
     $('feedback').textContent = `„${it.word}“ ist ${TYPES[t].isnt}. −${WRONG_PENALTY} € – überleg genau und versuch es nochmal!`;
@@ -1055,6 +1075,12 @@ function penalty(el){
   flyCoin(el, '−' + WRONG_PENALTY + ' €', true);
   const m = $('money'); m.classList.remove('lose'); void m.offsetWidth; m.classList.add('lose');
 }
+// Fortschritt pro Stufe (für die Lehrkraft-Übersicht): geschafft / richtig / Fehler
+function stat(key, field, n){
+  save.stats = save.stats || {};
+  const s = save.stats[key] = save.stats[key] || { done:0, right:0, wrong:0 };
+  s[field] = (s[field] || 0) + (n || 1); s.last = Date.now();
+}
 function flyCoin(el, txt, bad){
   const r = el.getBoundingClientRect(), c = document.createElement('div');
   c.className = 'coinfly' + (bad ? ' bad' : ''); c.textContent = txt;
@@ -1073,6 +1099,7 @@ function beep(f, d, type='sine', v=.08){
 
 function sentenceDone(){
   let bonus = 0;
+  stat(level, 'done');
   save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Satz geschafft! 🎉';
@@ -1201,7 +1228,7 @@ function loadPrepTask(){
 function answerPrep(t, o, b){
   if (t.done) return;
   if (o === t.answer){
-    t.done = true;
+    t.done = true; stat('P', 'right');
     const pay = t.tries === 0 ? PAY.P : Math.round(PAY.P / 2);
     save.money += pay; prep.earned += pay; persist(); updateMoney();
     b.classList.add('right'); $('gap').textContent = o; $('gap').classList.add('filled');
@@ -1216,7 +1243,7 @@ function answerPrep(t, o, b){
   } else {
     t.tries++; prep.perfect = false;
     b.classList.add('wrongb'); b.disabled = true;
-    penalty(b);
+    penalty(b); stat('P', 'wrong');
     $('feedback').style.color = '#a65a52';
     $('feedback').textContent = `„${o}“ passt hier nicht. −${WRONG_PENALTY} € – überleg genau!`;
     beep(200,.2,'sawtooth');
@@ -1226,6 +1253,7 @@ function answerPrep(t, o, b){
 
 function prepDone(){
   let bonus = 0;
+  stat('P', 'done');
   save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Runde geschafft! 🎉';
@@ -1322,7 +1350,7 @@ function checkCaps(){
     setTimeout(capsDone, 1300);
   } else {
     fb.style.color = '#a14c44';
-    penalty($('capsCheck'));
+    penalty($('capsCheck')); stat('T', 'wrong');
     fb.textContent = `−${WRONG_PENALTY} €. ${ok} von ${capsT.words.length} Wörtern richtig.` +
       (caseErr ? ` 🔴 ${caseErr}× Groß oder klein falsch.` : '') +
       (other ? ` 🟠 ${other}× fehlt ein Wort oder es gibt einen Tippfehler.` : '') +
@@ -1333,6 +1361,7 @@ function checkCaps(){
 
 function capsDone(){
   let bonus = 0;
+  stat('T', 'done');
   save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
   if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
   $('villaTitle').textContent = 'Text geschafft! 🎉';
@@ -2365,6 +2394,7 @@ $('capsStart').onclick = startCaps;
 $('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
   closeVilla();
+  if ($('nextBtn').dataset.mode === 'teacher'){ $('nextBtn').dataset.mode = ''; $('teacherOv').classList.remove('hidden'); return; }
   if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
   if (level === 'P'){ startPrep(); return; }
@@ -2398,7 +2428,7 @@ function cloud(){
 }
 const normCode = c => c.trim().toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ẞ/g,'SS').replace(/\s+/g,'');
 const VISIT_PRICE = 100;   // so viel kostet es, die Villa eines anderen Kindes zu besuchen
-function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door, wall2:save.wall2, roof2:save.roof2, door2:save.door2, seen:save.seen || {} }; }
+function villaData(){ return { owned:save.owned, inst:save.inst, nextUid:save.nextUid, wall:save.wall, roof:save.roof, door:save.door, wall2:save.wall2, roof2:save.roof2, door2:save.door2, seen:save.seen || {}, stats:save.stats || {} }; }
 async function uploadVilla(){
   if (!save.profile || !cloudOn()) return;
   try {
@@ -2412,11 +2442,11 @@ persist = function(){ _persist(); if (save.profile && cloudOn()){ clearTimeout(s
 function applyServerVilla(money, d){
   save.money = money || 0;
   save.owned = d.owned || {}; save.inst = d.inst || []; save.nextUid = d.nextUid || (save.inst.reduce((m, i) => Math.max(m, i.uid), 0) + 1);
-  save.seen = d.seen || {};
+  save.seen = d.seen || {}; save.stats = d.stats || {};
   save.wall = d.wall || WALLS[0]; save.roof = d.roof || ROOFS[0]; save.door = d.door || DOORS[0];
   save.wall2 = d.wall2; save.roof2 = d.roof2; save.door2 = d.door2;
 }
-function freshVilla(){ save.seen = {}; save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
+function freshVilla(){ save.seen = {}; save.stats = {}; save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
 function updateLoginLabel(){ $('classBtn').innerHTML = save.profile ? '👤 ' + esc(save.profile.name) : '👥<span class="lbl"> Anmelden</span>'; }
 
 function showLogin(msg){
@@ -2548,6 +2578,110 @@ async function openClass(){
   }
 }
 $('classBtn').onclick = openClass;
+/* ================= Lehrkraft-Zugang ================= */
+const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein']];
+let teacherPass = null, teacherRows = [], teacherClass = '';
+try { teacherPass = sessionStorage.getItem('villa_teacher'); } catch(e){}
+function openTeacher(){
+  $('startOv').classList.add('hidden');
+  $('teacherOv').classList.remove('hidden');
+  if (!cloudOn()){ $('teacherBody').innerHTML = '<div class="msg">Die Online-Funktion ist nicht eingerichtet.</div>'; return; }
+  if (!teacherPass) return teacherLogin();
+  loadTeacher();
+}
+function teacherLogin(msg){
+  $('teacherBody').innerHTML = `<div class="cform">
+      <label>Lehrkraft-Passwort<br><input id="tPass" type="password" autocomplete="current-password" style="font-size:1.2rem"></label>
+      <button class="big" id="tGo">Anmelden</button>
+      <div id="tErr" style="color:#a14c44;font-weight:700">${msg || ''}</div></div>`;
+  const go = async () => {
+    const p = $('tPass').value; $('tErr').textContent = 'Prüfe …';
+    try {
+      const { data, error } = await cloud().rpc('villa_admin_list', { p_pass:p });
+      if (error) throw error;
+      if (!data || !data.length){ $('tErr').textContent = 'Das Passwort stimmt nicht.'; return; }
+      teacherPass = p; try { sessionStorage.setItem('villa_teacher', p); } catch(e){}
+      teacherRows = data; renderTeacher();
+    } catch(e){ $('tErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
+  };
+  $('tGo').onclick = go; $('tPass').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => $('tPass').focus(), 50);
+}
+async function loadTeacher(){
+  $('teacherBody').innerHTML = 'Lade …';
+  try {
+    const { data, error } = await cloud().rpc('villa_admin_list', { p_pass:teacherPass });
+    if (error) throw error;
+    if (!data || !data.length){ teacherPass = null; try { sessionStorage.removeItem('villa_teacher'); } catch(e){} return teacherLogin('Bitte erneut anmelden.'); }
+    teacherRows = data; renderTeacher();
+  } catch(e){ $('teacherBody').innerHTML = `<div class="msg">Verbindung klappt nicht: ${esc(e.message)}</div>`; }
+}
+function fmtWhen(ts){
+  if (!ts) return '–';
+  const d = new Date(ts), now = new Date(), t = d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+  if (d.toDateString() === now.toDateString()) return 'heute ' + t;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'gestern ' + t;
+  return d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ' ' + t;
+}
+function renderTeacher(){
+  const classes = [...new Set(teacherRows.map(r => r.class_code))].sort();
+  const rows = teacherRows.filter(r => !teacherClass || r.class_code === teacherClass);
+  const played = rows.filter(r => r.updated_at).length;
+  let html = `<div class="row" style="justify-content:space-between;margin-bottom:.6rem">
+      <div class="row">
+        <select id="tClass" style="font:inherit;padding:.35rem .6rem;border-radius:10px">
+          <option value="">Alle Klassen</option>${classes.map(c => `<option ${c === teacherClass ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+        <span class="hint">${rows.length} Kinder · ${played} haben schon gespielt</span>
+      </div>
+      <div class="row"><button id="tReload">🔄 Aktualisieren</button><button id="tPw">🔑 Passwort ändern</button><button id="tOut">Abmelden</button></div>
+    </div>
+    <div class="tscroll"><table class="ttab"><thead><tr><th>Name</th><th>Klasse</th><th>Passwort</th><th>💰</th><th>zuletzt aktiv</th>
+      ${STAT_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  for (const r of rows){
+    const st = (r.data && r.data.stats) || {}, seen = (r.data && r.data.seen) || {};
+    html += `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.code)}</small></td><td>${esc(r.class_code)}</td>
+      <td>${r.has_pw ? '✓ eigenes' : '<span class="hint">Startpasswort</span>'}</td>
+      <td>${r.money != null ? r.money + ' €' : '–'}</td><td>${fmtWhen(r.updated_at)}</td>`;
+    for (const [k] of STAT_COLS){
+      const s = st[k], n = (seen[k] || []).length;
+      html += s ? `<td class="tcell"><b>${s.done || 0}</b> geschafft<br><span class="tok">✓ ${s.right || 0}</span> <span class="tbad">✗ ${s.wrong || 0}</span></td>`
+                : (n ? `<td class="tcell"><span class="hint">${n} angefangen</span></td>` : '<td class="tcell hint">–</td>');
+    }
+    html += `<td class="tact">${r.data ? `<button data-view="${esc(r.code)}">🏡 Villa</button>` : ''}
+      ${r.has_pw ? `<button data-reset="${esc(r.code)}">Passwort zurücksetzen</button>` : ''}</td></tr>`;
+  }
+  html += '</tbody></table></div><p class="hint" style="font-size:.8rem">✓ = richtige Zuordnungen, ✗ = Fehler. Die Zahlen werden seit dem 15.12. erfasst; davor gespielte Sätze stehen als „angefangen“.</p>';
+  $('teacherBody').innerHTML = html;
+  $('tClass').onchange = e => { teacherClass = e.target.value; renderTeacher(); };
+  $('tReload').onclick = loadTeacher;
+  $('tOut').onclick = () => { teacherPass = null; try { sessionStorage.removeItem('villa_teacher'); } catch(e){} teacherLogin('Abgemeldet.'); };
+  $('tPw').onclick = async () => {
+    const n = prompt('Neues Lehrkraft-Passwort (mindestens 6 Zeichen):'); if (!n) return;
+    const { data } = await cloud().rpc('villa_admin_set_password', { p_old:teacherPass, p_new:n });
+    if (data){ teacherPass = n; try { sessionStorage.setItem('villa_teacher', n); } catch(e){} toast('🔑 Lehrkraft-Passwort geändert.'); }
+    else toast('Das hat nicht geklappt (mindestens 6 Zeichen).');
+  };
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    const r = teacherRows.find(x => x.code === b.dataset.view);
+    $('teacherOv').classList.add('hidden');
+    $('villaTitle').textContent = 'Villa von ' + r.name + ' 🏡';
+    $('villaSub').textContent = '';
+    $('nextBtn').dataset.mode = 'teacher';
+    openVilla(Object.assign({ owned:{}, inst:[] }, r.data));
+  });
+  document.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
+    const r = teacherRows.find(x => x.code === b.dataset.reset);
+    if (!confirm(`Passwort von ${r.name} zurücksetzen? Danach gilt wieder das Startpasswort vom Kärtchen.`)) return;
+    const { data } = await cloud().rpc('villa_admin_reset', { p_pass:teacherPass, p_code:r.code });
+    toast(data ? '✓ Passwort von ' + r.name + ' zurückgesetzt.' : 'Das hat nicht geklappt.');
+    loadTeacher();
+  });
+}
+$('teacherBtn').onclick = openTeacher;
+$('teacherClose').onclick = () => $('teacherOv').classList.add('hidden');
+
 $('classClose').onclick = () => $('classOv').classList.add('hidden');
 if (save.profile && !save.profile.pass){ delete save.profile; _persist(); }   // alte Anmeldung ohne Passwort
 updateLoginLabel();
