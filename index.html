@@ -204,6 +204,11 @@
   .vcard b{font-size:1.1rem}
   .vcard small{opacity:.7}
   .msg{background:#f4efe2;border:2px solid #ddd2b5;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
+  #tNav{display:inline-flex;align-items:center;gap:.35rem}
+  .navB{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:.3rem .8rem;font-weight:800;font-size:1rem}
+  #fpBtn{position:absolute;right:.5rem;top:.5rem;border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.35rem .7rem;font-weight:800}
+  #fpBtn.on{background:var(--ink);color:#fff}
+  #view3d.fp #zoomBtns, #view3d.fp #houseBtns{display:none}
   #houseBtns{position:absolute;left:.5rem;top:3.6rem;display:flex;gap:.35rem}
   #dpad{position:absolute;left:.5rem;bottom:.5rem;display:grid;grid-template-columns:repeat(3,2.6rem);grid-template-rows:repeat(2,2.6rem);gap:.25rem}
   #dpad button{border:2px solid var(--ink);background:rgba(255,255,255,.88);border-radius:10px;font-size:1rem;font-weight:800;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -341,6 +346,7 @@
       <div class="row" style="gap:.5rem">
         <span class="pill hidden" id="timerPill" title="Zeit zum Gestalten">⏱ 5:00</span>
         <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
+        <span id="tNav" class="hidden"><button id="tPrev" class="navB" aria-label="Vorherige Villa">◀</button><span id="tPos" class="hint"></span><button id="tNext" class="navB" aria-label="Nächste Villa">▶</button></span>
         <button id="villaClose" class="closeX">✕ Schließen</button>
       </div>
     </div>
@@ -353,6 +359,7 @@
           <button data-dir="left" aria-label="links">◀</button><button data-dir="down" aria-label="zurück">▼</button><button data-dir="right" aria-label="rechts">▶</button>
         </div>
         <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button></div>
+        <button id="fpBtn" class="hidden">🚶 Ich-Ansicht</button>
         <div id="zoomBtns"><button id="zoomIn" aria-label="Näher heran">＋</button><button id="zoomOut" aria-label="Weiter weg">－</button></div>
         <div class="tip" id="tip3d">👆 1 Finger = drehen · 2 Finger = zoomen &amp; schieben · Objekt antippen = verschieben</div>
         <div id="placeBar" class="hidden">
@@ -759,6 +766,7 @@ const SHOP = [
   { cat:'luxury', id:'windmill',   ic:'🌬️', name:'Windrad',           price:500 },
   { cat:'luxury', id:'statue',     ic:'🏆', name:'Goldener Pokal',    price:700 },
   { cat:'luxury', id:'lighthouse', ic:'🗼', name:'Leuchtturm',        price:800 },
+  { cat:'luxury', id:'fpv',        ic:'🚶', name:'Ich-Ansicht: selbst durch den Garten laufen', price:5000 },
   { cat:'luxury', id:'yacht',      ic:'🛥️', name:'Jacht mit Becken',  price:900 },
   { cat:'luxury', id:'ufo',        ic:'🛸', name:'UFO',               price:1200 },
   { cat:'luxury', id:'jet',        ic:'✈️', name:'Privatjet',         price:1500 },
@@ -1406,7 +1414,7 @@ function openVilla(viewData){
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
-  start3D(); selectPlace(null);
+  start3D(); selectPlace(null); updateFpBtn();
   if (!save.tipSeen){ save.tipSeen = true; persist(); setTimeout(() => $('tip3d').classList.add('hidden'), 9000); }
   if (own) startDesignTimer(); else $('timerPill').classList.add('hidden');
 }
@@ -1416,7 +1424,7 @@ function showGain(amount){
   const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
   document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); stop3D(); stopDesignTimer(); if (V){ V.viewData = null; V.keys = {}; } }
+function closeVilla(){ $('villaOv').classList.add('hidden'); if (V && V.fp) setFp(false); stop3D(); stopDesignTimer(); if (V){ V.viewData = null; V.keys = {}; } }
 
 function renderShop(){
   $('tabs').innerHTML = '';
@@ -1468,6 +1476,7 @@ function shopItems(s, cat){
       persist(); updateMoney(); build3D(); renderShop();
       if (uid) selectPlace(uid);
       if (it.id === 'house2') focusHouse(2);
+      if (it.id === 'fpv'){ updateFpBtn(); setFp(true); toast('🚶 Mit den Pfeilen laufen, mit dem Finger umsehen. „Ich-Ansicht“ oben rechts schaltet zurück.'); }
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
@@ -1512,6 +1521,7 @@ function init3D(){
     try { canvas.setPointerCapture(e.pointerId); } catch(err){}
     V.idle = 0;
     V.ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (V.fp){ V.drag = { x:e.clientX, y:e.clientY, a:V.fp.yaw, el:V.fp.pitch, moved:false }; return; }
     if (V.ptrs.size === 2){   // zweiter Finger: Zoomen statt Drehen/Verschieben
       if (V.move){ storePos(V.move.obj); V.move = null; }
       const p = [...V.ptrs.values()];
@@ -1534,6 +1544,8 @@ function init3D(){
   });
   canvas.addEventListener('pointermove', e => {
     if (V.ptrs.has(e.pointerId)) V.ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (V.fp){ if (V.drag){ V.fp.yaw = V.drag.a + (e.clientX - V.drag.x) * 0.006;
+      V.fp.pitch = Math.max(-.8, Math.min(.8, V.drag.el + (e.clientY - V.drag.y) * 0.004)); } return; }
     if (V.pinch && V.ptrs.size >= 2){
       setZoom(V.pinch.dist * V.pinch.d / Math.max(20, pinchDist()));
       const p = [...V.ptrs.values()], dx = (p[0].x + p[1].x) / 2 - V.pinch.mx, dy = (p[0].y + p[1].y) / 2 - V.pinch.my;
@@ -1560,9 +1572,10 @@ function init3D(){
     else if (V.drag && !V.drag.moved && V.sel) selectPlace(null);   // Tippen ins Leere = fertig
     V.drag = null; V.idle = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(V.dist + e.deltaY * 0.03); }, { passive:false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (V.fp) return; setZoom(V.dist + e.deltaY * 0.03); }, { passive:false });
   $('zoomIn').onclick = () => setZoom(V.dist - 4);
   $('focus1').onclick = () => focusHouse(1);
+  $('fpBtn').onclick = () => setFp(!V.fp);
   V.keys = {};
   document.querySelectorAll('#dpad button').forEach(b => {
     const d = b.dataset.dir, on = e => { e.preventDefault(); V.keys[d] = true; b.classList.add('on'); }, off = () => { V.keys[d] = false; b.classList.remove('on'); };
@@ -1601,6 +1614,7 @@ function start3D(){
   let last = performance.now();
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (V.fp){ fpStep(dt); for (const a of V.anim) a(now / 1000, dt); V.renderer.render(V.scene, V.camera); V.raf = requestAnimationFrame(loop); return; }
     if (!V.drag && !V.sel){ V.idle += dt; if (V.idle > 2.5) V.angle += dt * 0.12; }
     updateRing(now / 1000);
     const r = V.dist;
@@ -1620,6 +1634,44 @@ function start3D(){
   V.raf = requestAnimationFrame(loop);
 }
 function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
+
+/* ---------- Ich-Ansicht: selbst durch den Garten laufen ---------- */
+function fpAllowed(){ return !!save.owned.fpv || $('nextBtn').dataset.mode === 'teacher'; }
+function updateFpBtn(){
+  $('fpBtn').classList.toggle('hidden', !fpAllowed());
+  if (!fpAllowed() && V && V.fp) setFp(false);
+}
+function setFp(on){
+  if (!V) return;
+  selectPlace(null);
+  if (on){
+    V.fp = { x:Math.max(-11, Math.min(V.maxX - 1, V.tx)), z:9, yaw:0, pitch:-.05 };
+    V.camera.fov = 72;
+  } else { V.fp = null; V.camera.fov = 36; V.idle = 0; }
+  V.camera.updateProjectionMatrix();
+  $('fpBtn').classList.toggle('on', !!on);
+  $('view3d').classList.toggle('fp', !!on);
+}
+// Häuser sind fest – da läuft man nicht hindurch
+function fpBlocked(x, z){
+  const inBox = (cx, hw, hd) => Math.abs(x - cx) < hw && Math.abs(z) < hd;
+  const st = V.viewData || save, o = st.owned || {};
+  return inBox(0, 4.25 + 1, 3.25 + 2) || (o.house2 && inBox(H2X, 3.75 + 1, 3.25 + 2));
+}
+function fpStep(dt){
+  const f = V.fp, k = V.keys || {}, fw = (k.up ? 1 : 0) - (k.down ? 1 : 0), rt = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+  if (fw || rt){
+    const sp = 4.5 * dt, s = Math.sin(f.yaw), c = Math.cos(f.yaw);
+    let nx = f.x - s * fw * sp + c * rt * sp, nz = f.z - c * fw * sp - s * rt * sp;
+    nx = Math.max(-13, Math.min((V.maxX || 12.5) + .5, nx)); nz = Math.max(-10.5, Math.min(14, nz));
+    if (!fpBlocked(nx, f.z)) f.x = nx;      // an der Wand entlanggleiten
+    if (!fpBlocked(f.x, nz)) f.z = nz;
+    f.bob = (f.bob || 0) + dt * 9;
+  }
+  const y = 1.6 + Math.sin(f.bob || 0) * .04;
+  V.camera.position.set(f.x, y, f.z);
+  V.camera.lookAt(f.x - Math.sin(f.yaw) * Math.cos(f.pitch), y + Math.sin(f.pitch), f.z - Math.cos(f.yaw) * Math.cos(f.pitch));
+}
 
 /* ---------- Objekte platzieren ---------- */
 function findMovable(uid){ return V && (V.movables || []).find(m => m.userData.uid === uid); }
@@ -2394,7 +2446,7 @@ $('capsStart').onclick = startCaps;
 $('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
   closeVilla();
-  if ($('nextBtn').dataset.mode === 'teacher'){ $('nextBtn').dataset.mode = ''; $('teacherOv').classList.remove('hidden'); return; }
+  if ($('nextBtn').dataset.mode === 'teacher'){ $('nextBtn').dataset.mode = ''; $('tNav').classList.add('hidden'); $('teacherOv').classList.remove('hidden'); return; }
   if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
   if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
   if (level === 'P'){ startPrep(); return; }
@@ -2663,14 +2715,7 @@ function renderTeacher(){
     if (data){ teacherPass = n; try { sessionStorage.setItem('villa_teacher', n); } catch(e){} toast('🔑 Lehrkraft-Passwort geändert.'); }
     else toast('Das hat nicht geklappt (mindestens 6 Zeichen).');
   };
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-    const r = teacherRows.find(x => x.code === b.dataset.view);
-    $('teacherOv').classList.add('hidden');
-    $('villaTitle').textContent = 'Villa von ' + r.name + ' 🏡';
-    $('villaSub').textContent = '';
-    $('nextBtn').dataset.mode = 'teacher';
-    openVilla(Object.assign({ owned:{}, inst:[] }, r.data));
-  });
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => teacherView(b.dataset.view));
   document.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
     const r = teacherRows.find(x => x.code === b.dataset.reset);
     if (!confirm(`Passwort von ${r.name} zurücksetzen? Danach gilt wieder das Startpasswort vom Kärtchen.`)) return;
@@ -2679,6 +2724,30 @@ function renderTeacher(){
     loadTeacher();
   });
 }
+// Villen der (gefilterten) Klasse nacheinander ansehen
+function teacherList(){ return teacherRows.filter(r => r.data && (!teacherClass || r.class_code === teacherClass)); }
+function teacherView(code){
+  const list = teacherList(), i = list.findIndex(x => x.code === code), r = list[i];
+  if (!r) return;
+  teacherCur = code;
+  $('teacherOv').classList.add('hidden');
+  $('villaTitle').textContent = 'Villa von ' + r.name + ' 🏡';
+  $('villaSub').textContent = '';
+  $('nextBtn').dataset.mode = 'teacher';
+  $('tNav').classList.remove('hidden');
+  $('tPos').textContent = (i + 1) + ' / ' + list.length;
+  const wasOpen = !$('villaOv').classList.contains('hidden') && V && V.viewData;
+  if (wasOpen){ V.viewData = Object.assign({ owned:{}, inst:[] }, r.data); build3D(); selectPlace(null); updateFpBtn(); if (V.fp) setFp(true); }
+  else openVilla(Object.assign({ owned:{}, inst:[] }, r.data));
+}
+let teacherCur = null;
+function teacherStep(d){
+  const list = teacherList(); if (!list.length) return;
+  const i = list.findIndex(x => x.code === teacherCur);
+  teacherView(list[(i + d + list.length) % list.length].code);
+}
+$('tPrev').onclick = () => teacherStep(-1);
+$('tNext').onclick = () => teacherStep(1);
 $('teacherBtn').onclick = openTeacher;
 $('teacherClose').onclick = () => $('teacherOv').classList.add('hidden');
 
