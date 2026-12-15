@@ -142,6 +142,9 @@
   .cw.miss{background:#f3e3c8;color:#8a6d2f}
   #feedback{min-height:1.6rem;font-size:1.15rem;font-weight:700;text-align:center}
   .coinfly{position:fixed;z-index:60;font-weight:800;font-size:1.4rem;color:#8a6d2f;pointer-events:none;animation:fly 1s forwards}
+  .coinfly.bad{color:#a14c44}
+  #money.lose{animation:lose .6s}
+  @keyframes lose{30%{background:#a14c44;color:#fff;transform:scale(1.12)}}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
 
   .overlay{position:fixed;inset:0;background:rgba(20,26,50,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:1rem}
@@ -1023,9 +1026,10 @@ function tryPlace(it, field){
   } else {
     it.tries++; perfect = false;
     streak[t] = 0; streak[it.type] = 0;
+    penalty(field);
     field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad');
     $('feedback').style.color = '#a65a52';
-    $('feedback').textContent = `„${it.word}“ ist ${TYPES[t].isnt}. Versuch es nochmal!`;
+    $('feedback').textContent = `„${it.word}“ ist ${TYPES[t].isnt}. −${WRONG_PENALTY} € – überleg genau und versuch es nochmal!`;
     beep(200,.2,'sawtooth');
     if (it.tries >= 2){
       document.querySelector(`.field[data-type="${it.type}"]`).classList.add('hintme');
@@ -1043,9 +1047,17 @@ function updateExplanations(){
   });
 }
 
-function flyCoin(el, txt){
+// Falsche Antwort kostet Geld (gegen Ausprobieren) – aber nie unter 0 €
+const WRONG_PENALTY = 10;
+function penalty(el){
+  const p = Math.min(WRONG_PENALTY, save.money);
+  if (p > 0){ save.money -= p; persist(); updateMoney(); }
+  flyCoin(el, '−' + WRONG_PENALTY + ' €', true);
+  const m = $('money'); m.classList.remove('lose'); void m.offsetWidth; m.classList.add('lose');
+}
+function flyCoin(el, txt, bad){
   const r = el.getBoundingClientRect(), c = document.createElement('div');
-  c.className = 'coinfly'; c.textContent = txt;
+  c.className = 'coinfly' + (bad ? ' bad' : ''); c.textContent = txt;
   c.style.left = (r.left + r.width/2 - 30) + 'px'; c.style.top = (r.top + 20) + 'px';
   document.body.appendChild(c); setTimeout(() => c.remove(), 1000);
 }
@@ -1204,8 +1216,9 @@ function answerPrep(t, o, b){
   } else {
     t.tries++; prep.perfect = false;
     b.classList.add('wrongb'); b.disabled = true;
+    penalty(b);
     $('feedback').style.color = '#a65a52';
-    $('feedback').textContent = `„${o}“ passt hier nicht. Versuch es nochmal!`;
+    $('feedback').textContent = `„${o}“ passt hier nicht. −${WRONG_PENALTY} € – überleg genau!`;
     beep(200,.2,'sawtooth');
     if (t.tries >= 2) [...$('fields').children].forEach(x => { if (x.textContent === t.answer) x.classList.add('hintme'); });
   }
@@ -1266,7 +1279,7 @@ function startCaps(){
   $('capsCheck').onclick = checkCaps;
   const ci = $('capsInput');
   ci.onfocus = () => { $('game').classList.add('typing'); setTimeout(() => ci.scrollIntoView({ block:'center', behavior:'smooth' }), 350); };
-  ci.onblur = () => $('game').classList.remove('typing');
+  ci.onblur = () => setTimeout(() => { if (document.activeElement !== ci) $('game').classList.remove('typing'); }, 400);   // erst nach dem Tipp auf „Prüfen“ umbauen
   setTimeout(() => $('capsInput').focus(), 50);
 }
 
@@ -1309,7 +1322,8 @@ function checkCaps(){
     setTimeout(capsDone, 1300);
   } else {
     fb.style.color = '#a14c44';
-    fb.textContent = `${ok} von ${capsT.words.length} Wörtern richtig.` +
+    penalty($('capsCheck'));
+    fb.textContent = `−${WRONG_PENALTY} €. ${ok} von ${capsT.words.length} Wörtern richtig.` +
       (caseErr ? ` 🔴 ${caseErr}× Groß oder klein falsch.` : '') +
       (other ? ` 🟠 ${other}× fehlt ein Wort oder es gibt einen Tippfehler.` : '') +
       (extra > 0 ? ` ${extra === 1 ? 'Ein Wort ist' : extra + ' Wörter sind'} zu viel.` : '') + ' Verbessere den Text und prüfe nochmal!';
