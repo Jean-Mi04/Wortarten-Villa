@@ -1636,7 +1636,7 @@ function start3D(){
 function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
 
 /* ---------- Ich-Ansicht: selbst durch den Garten laufen ---------- */
-function fpAllowed(){ return !!save.owned.fpv || $('nextBtn').dataset.mode === 'teacher'; }
+function fpAllowed(){ return !!save.owned.fpv || $('nextBtn').dataset.mode === 'teacher' || !!teacherPass; }   // Lehrkraft: immer
 function updateFpBtn(){
   $('fpBtn').classList.toggle('hidden', !fpAllowed());
   if (!fpAllowed() && V && V.fp) setFp(false);
