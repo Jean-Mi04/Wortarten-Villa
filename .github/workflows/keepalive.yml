@@ -1,0 +1,20 @@
+# Hält das kostenlose Supabase-Projekt wach (wird sonst nach ~1 Woche ohne Nutzung pausiert).
+# Fragt einmal täglich die Datenbank nur lesend an – es wird nichts verändert.
+name: Supabase wach halten
+on:
+  schedule:
+    - cron: '17 6 * * *'   # täglich ca. 7:17 Uhr deutscher Zeit
+  workflow_dispatch:       # kann auf GitHub unter "Actions" auch von Hand gestartet werden
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Datenbank kurz anfragen
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            'https://jglhmumkjkrynciqkhxc.supabase.co/rest/v1/rpc/villa_list' \
+            -H 'apikey: sb_publishable_nbtW5O1UNe6ADiNCXXP5tg_BiZPO4aw' \
+            -H 'Content-Type: application/json' \
+            -d '{"p_code":"KEEPALIVE","p_pass":"-"}')
+          echo "Antwort: $code"
+          test "$code" = 200
