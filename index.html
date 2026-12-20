@@ -165,14 +165,20 @@
   #noMoneyToast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,150%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;
     border-radius:14px;font-weight:700;z-index:80;transition:transform .25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
   #noMoneyToast.show{transform:translate(-50%,0)}
-  #fields.capsmode{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-  @media (max-width:760px){#fields.capsmode{grid-template-columns:1fr}}
+  #fields.capsmode{grid-template-columns:1fr;max-width:900px;width:100%;margin:0 auto}
+  main.capsmain #sentenceCard{position:sticky;top:-1rem;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+  main.capsmain .capstext{max-height:34vh;overflow:auto}
+  main.typing .capstext{max-height:24vh}
+  .capsbtns{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .capsbtns .big{padding:.45rem 1.1rem;font-size:1.05rem}
+  .tipBtn{border:2px solid #7a6a96;background:#fff;color:#7a6a96;border-radius:99px;padding:.4rem .9rem;font-weight:800}
+  .tipBtn.on{background:#7a6a96;color:#fff}
   main.typing #sentenceCard{position:sticky;top:0;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.12)}
   main.typing .capstext{font-size:1.1rem;padding:.45rem .7rem}
   .capstext{font-size:1.45rem;font-weight:700;line-height:1.6;letter-spacing:.03em;background:#f4efe2;border-radius:12px;padding:.7rem .9rem}
-  .capsbox{display:flex;flex-direction:column;gap:.6rem;background:#fff;border-radius:16px;padding:.9rem}
+  .capsbox{display:flex;flex-direction:column;gap:.5rem;background:#fff;border-radius:16px;padding:.7rem}
   .capsbox textarea{font:inherit;font-size:1.3rem;line-height:1.5;padding:.6rem .7rem;border-radius:12px;border:2px solid #cbd5e0;resize:vertical;width:100%;box-sizing:border-box}
-  .capsrules{background:#fff;border-radius:16px;padding:.9rem;font-size:1rem;line-height:1.4;border:3px dashed #7a6a96}
+  .capsrules{background:#f6f3f9;border-radius:12px;padding:.6rem .8rem;font-size:.95rem;line-height:1.4;border:2px dashed #7a6a96}
   .capsrules ul{margin:.3rem 0 .4rem 1.1rem;padding:0}
   .capsres{font-size:1.25rem;line-height:2;margin-top:.2rem}
   .cw{border-radius:6px;padding:.05rem .25rem}
@@ -272,6 +278,23 @@
   #fpBtn{position:absolute;right:.5rem;top:.5rem;border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.35rem .7rem;font-weight:800}
   #fpBtn.on{background:var(--ink);color:#fff}
   #view3d.fp #zoomBtns, #view3d.fp #houseBtns{display:none}
+  /* Villa als Vollbild-App: 3D-Ansicht so groß wie möglich, Shop scrollt für sich */
+  #villaOv{padding:0!important}
+  #villaOv > .panel{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden;
+    padding:max(.6rem, env(safe-area-inset-top)) max(.9rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(.9rem, env(safe-area-inset-left));box-shadow:none}
+  #villaOv .phead{position:static!important;margin:0 0 .5rem!important;padding:0!important;flex:none;flex-wrap:nowrap}
+  #villaOv .phead h2{font-size:1.25rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #villaWrap{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important}
+  #leftCol{position:static!important;height:100%;min-height:0;display:flex;flex-direction:column;gap:.4rem}
+  #view3d{aspect-ratio:auto!important;flex:1;min-height:0}
+  #shopCol{height:100%;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:.5rem}
+  #villaWrap.single #leftCol{max-width:none!important}
+  @media (max-width:820px){ #villaWrap{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)!important;gap:.5rem!important}
+    #villaWrap.single{grid-template-rows:minmax(0,1fr)!important} }
+  @media (max-width:600px){ #villaOv .phead h2{font-size:1.02rem} #villaOv #money2{font-size:.9rem!important;padding:.25rem .55rem} }
+  #dpad{display:none!important}
+  #view3d.fp #dpad{display:grid!important}
+  #timerPill.docked{position:static;transform:none;box-shadow:none;border:2px solid #ddd5c4}
   #houseBtns{position:absolute;left:.5rem;top:3.6rem;display:flex;gap:.35rem}
   #dpad{position:absolute;left:.5rem;bottom:.5rem;display:grid;grid-template-columns:repeat(3,2.6rem);grid-template-rows:repeat(2,2.6rem);gap:.25rem}
   #dpad button{border:2px solid var(--ink);background:rgba(255,255,255,.88);border-radius:10px;font-size:1rem;font-weight:800;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -448,7 +471,6 @@
         <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button></div>
         <button id="fpBtn" class="hidden">🚶 Ich-Ansicht</button>
         <div id="zoomBtns"><button id="zoomIn" aria-label="Näher heran">＋</button><button id="zoomOut" aria-label="Weiter weg">－</button></div>
-        <div class="tip" id="tip3d">👆 1 Finger = drehen · 2 Finger = zoomen &amp; schieben · Objekt antippen = verschieben</div>
         <div id="placeBar" class="hidden">
           <b id="placeName"></b>
           <span class="ptip">Mit dem Finger verschieben</span>
@@ -927,7 +949,7 @@ function applyTransSetting(){
   $('transBar').classList.toggle('hidden', !on || level === 'P' || level === 'T');
   updateFieldTrans(); updateSentTrans();
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
-  if (level === 'T'){ $('taskLabel').textContent = 'Dieser Text ist nur in GROSSBUCHSTABEN geschrieben. Schreib ihn unten richtig ab.'; return; }
+  if (level === 'T'){ $('taskLabel').textContent = 'Schreib diesen Text unten richtig ab – mit Groß- und Kleinbuchstaben.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
@@ -998,6 +1020,7 @@ function startLevel(l){
 }
 
 function buildFields(){
+  $('game').classList.remove('capsmain', 'typing');
   const f = $('fields'); f.innerHTML = ''; f.classList.remove('optgrid', 'capsmode');
   for (const t of LEVELS[level]){
     const T = TYPES[t];
@@ -1383,6 +1406,16 @@ const CAPS_PAY_FIRST = 5, CAPS_PAY_LATER = 2;   // Geld pro richtig geschriebene
 let capsT = null;   // { text, words, paid, checks, earned }
 
 const toCaps = t => t.replace(/[a-zäöü]/g, c => c.toUpperCase());   // ß bleibt ß
+// iPhone/iPad: Wenn die Tastatur offen ist, die App auf den sichtbaren Bereich verkleinern,
+// damit Text (oben) und Schreibfeld gleichzeitig zu sehen sind
+function fitViewport(){
+  const vv = window.visualViewport;
+  if (!vv) return;
+  if ($('game').classList.contains('typing')){ document.body.style.height = vv.height + 'px'; window.scrollTo(0, 0); }
+  else document.body.style.height = '';
+}
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+
 function startCaps(){
   showScreen(null);
   level = 'T'; curSi = -1;
@@ -1400,20 +1433,23 @@ function startCaps(){
   $('sentence').innerHTML = `<div class="capstext">${esc(toCaps(text))}</div>`;
   const f = $('fields'); f.classList.remove('optgrid'); f.classList.add('capsmode');
   f.innerHTML = `<div class="capsbox">
-      <label for="capsInput"><b>Schreib den Text richtig ab – mit Groß- und Kleinbuchstaben:</b></label>
-      <textarea id="capsInput" rows="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-      <div class="row"><button class="big" id="capsCheck">✔ Prüfen</button><span class="hint" style="opacity:.7">${CAPS_PAY_FIRST} € pro richtigem Wort beim ersten Prüfen</span></div>
+      <textarea id="capsInput" rows="3" aria-label="Hier abschreiben" placeholder="Hier abschreiben …" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="capsbtns"><button class="big" id="capsCheck">✔ Prüfen</button><button class="tipBtn" id="capsTip">💡 Tipps</button>
+        <span class="hint" style="opacity:.7;font-size:.85rem">${CAPS_PAY_FIRST} € pro richtigem Wort beim ersten Prüfen</span></div>
+      <div class="capsrules hidden" id="capsRules"><b>Groß schreibt man:</b><ul>
+        <li>das <b>erste Wort</b> im Satz</li>
+        <li><b>Nomen</b> – Frage: passt der, die oder das davor?</li>
+        <li><b>Namen</b> wie Lena oder Berlin</li></ul>
+        Alles andere schreibt man <b>klein</b>.</div>
       <div id="capsResult"></div>
-    </div>
-    <div class="capsrules"><b>Groß schreibt man:</b><ul>
-      <li>das <b>erste Wort</b> im Satz</li>
-      <li><b>Nomen</b> – Frage: passt der, die oder das davor?</li>
-      <li><b>Namen</b> wie Lena oder Berlin</li></ul>
-      Alles andere schreibt man <b>klein</b>.</div>`;
+    </div>`;
+  $('game').classList.add('capsmain');
+  $('capsTip').onmousedown = e => e.preventDefault();   // Tastatur bleibt offen
+  $('capsTip').onclick = () => { const on = $('capsRules').classList.toggle('hidden'); $('capsTip').classList.toggle('on', !on); };
   $('capsCheck').onclick = checkCaps;
   const ci = $('capsInput');
-  ci.onfocus = () => { $('game').classList.add('typing'); setTimeout(() => ci.scrollIntoView({ block:'center', behavior:'smooth' }), 350); };
-  ci.onblur = () => setTimeout(() => { if (document.activeElement !== ci) $('game').classList.remove('typing'); }, 400);   // erst nach dem Tipp auf „Prüfen“ umbauen
+  ci.onfocus = () => { $('game').classList.add('typing'); fitViewport(); setTimeout(() => { fitViewport(); ci.scrollIntoView({ block:'nearest', behavior:'smooth' }); }, 350); };
+  ci.onblur = () => setTimeout(() => { if (document.activeElement !== ci){ $('game').classList.remove('typing'); fitViewport(); } }, 400);   // erst nach dem Tipp auf „Prüfen“ umbauen
   setTimeout(() => { const f = $('capsInput'); if (f) f.focus(); }, 50);
 }
 
@@ -1576,8 +1612,7 @@ function openVilla(viewData){
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
-  start3D(); selectPlace(null); updateFpBtn();
-  if (!save.tipSeen){ save.tipSeen = true; persist(); setTimeout(() => $('tip3d').classList.add('hidden'), 9000); }
+  start3D(); selectPlace(null); updateFpBtn(); dockTimer();
 }
 // kurz groß in der Mitte: „+30 €“
 function showGain(amount){
@@ -1585,7 +1620,7 @@ function showGain(amount){
   const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
   document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); if (V && V.fp) setFp(false); stop3D(); if (V){ V.viewData = null; V.keys = {}; } }
+function closeVilla(){ $('villaOv').classList.add('hidden'); dockTimer(); if (V && V.fp) setFp(false); stop3D(); if (V){ V.viewData = null; V.keys = {}; } }
 
 function renderShop(){
   $('tabs').innerHTML = '';
@@ -1794,6 +1829,15 @@ function start3D(){
   };
   V.raf = requestAnimationFrame(loop);
 }
+// Timer in die Kopfzeile des offenen Bildschirms setzen (überdeckt dann nichts)
+function dockTimer(){
+  const p = $('timerPill');
+  if (!p) return;
+  if (!$('villaOv').classList.contains('hidden')){ $('money2').parentNode.insertBefore(p, $('money2')); p.classList.add('docked'); }
+  else if (!$('classOv').classList.contains('hidden')){ $('classClose').parentNode.insertBefore(p, $('classClose')); p.classList.add('docked'); }
+  else { document.body.appendChild(p); p.classList.remove('docked'); }
+}
+if (window.ResizeObserver) new ResizeObserver(() => size3D()).observe($('view3d'));
 function stop3D(){ if (V) cancelAnimationFrame(V.raf); selectPlace(null); }
 
 /* ---------- Ich-Ansicht: selbst durch den Garten laufen ---------- */
@@ -1843,7 +1887,6 @@ function selectPlace(uid){
   const inst = uid && save.inst.find(i => i.uid === uid), it = inst && SHOP.find(s => s.id === inst.id);
   $('placeBar').classList.toggle('hidden', !it);
   $('custBar').classList.toggle('hidden', !it);
-  $('tip3d').classList.toggle('hidden', !!it || !!V.viewData || !!save.tipSeen);
   if (it){ $('placeName').textContent = it.ic + ' ' + it.name; $('sellBtn').textContent = '🗑️ Verkaufen (+' + Math.floor(it.price / 2) + ' €)'; renderCust(inst); }
 }
 // Muster als Textur (wird mit der Objektfarbe gemischt)
@@ -2784,7 +2827,7 @@ async function finishLogin(code, pass, row){
 }
 
 async function openClass(){
-  showScreen('classOv');
+  showScreen('classOv'); dockTimer();
   const body = $('classBody');
   if (!cloudOn()){
     body.innerHTML = `<div class="msg">Die Klassen-Funktion ist noch nicht eingerichtet.</div>`;
@@ -2953,7 +2996,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20c';
+const APP_VERSION = '2026-12-20d';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
