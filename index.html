@@ -50,7 +50,8 @@
   button{font:inherit;color:inherit;cursor:pointer}
   .hidden{display:none!important}
 
-  header{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap}
+  header{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap;position:sticky;top:0;z-index:30}
+  html{background:var(--ink)}
   header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap}
   .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:.3rem .8rem;font-weight:700;white-space:nowrap}
   #money{background:var(--gold);color:var(--ink);font-size:1.05rem}
@@ -133,6 +134,23 @@
     .field .xtr{font-size:.66rem!important}
   }
   #gameClose{position:sticky;right:0;box-shadow:-8px 0 10px var(--ink)}
+  .fehltext{font-size:1.35rem;line-height:2.1;font-weight:600}
+  .fw{font:inherit;border:0;background:none;padding:.05rem .15rem;margin-right:-.1rem;border-radius:8px;border-bottom:2px dotted #c9c2b3;color:inherit}
+  .fw.sel{background:#f4e3b8}
+  .fw.fixed{background:#dbe8dc;color:#2f5a38;border-bottom-color:transparent}
+  .fw.bad{animation:bad .45s}
+  .frword{font-size:2.6rem;font-weight:800;letter-spacing:.04em;text-align:center;width:100%}
+  .frword .gap{display:inline-block;min-width:1.6em;border-bottom:4px solid var(--gold);color:var(--gold)}
+  .frword .gapfill{color:#5b7f62;text-decoration:underline}
+  .optbtn.strat{font-size:1.1rem;line-height:1.25}
+  .optbtn.strat small{display:block;font-size:.75rem;font-weight:600;opacity:.75;margin-top:.25rem}
+  #game.rev .chip:not(.other):not(.done){border-style:dashed;box-shadow:none;cursor:pointer;touch-action:auto}
+  #game.rev .chip.over{outline:4px solid var(--gold);outline-offset:2px;transform:scale(1.05)}
+  #game.rev .field{touch-action:none;cursor:grab}
+  #game.rev .field.selcat{outline:4px solid var(--gold);outline-offset:2px}
+  .catghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) rotate(-3deg);color:#fff;font-weight:800;
+    padding:.35rem .8rem;border-radius:12px;box-shadow:0 10px 20px rgba(0,0,0,.25)}
+  @media (max-width:600px){ .fehltext{font-size:1.05rem;line-height:1.9} .frword{font-size:2rem} .optbtn.strat{font-size:.95rem} .optbtn.strat small{font-size:.65rem} }
   .quizq{font-size:1.4rem;font-weight:700;line-height:1.35;background:#f4efe2;border:2px dashed #c8a45c;border-radius:14px;padding:.9rem 1.1rem;width:100%}
   .catbtn{font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem .5rem;border-radius:14px;border:3px solid;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
   .catbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -396,7 +414,7 @@
       <button class="app" id="appVilla"><span class="aic">🏡</span><b>Meine Villa</b><small id="appVillaSub"></small></button>
       <button class="app" id="appVisit"><span class="aic">👥</span><b>Besuchen</b><small id="appVisitSub"></small></button>
     </div>
-    <p class="hint" style="text-align:center;opacity:.75;margin:.2rem 0">Für jede geschaffte Aufgabe bekommst du 1 Minute Zeit für Villa und Besuche (du kannst bis zu 10 Minuten sammeln).</p>
+    <p class="hint" style="text-align:center;opacity:.75;margin:.2rem 0">Für jede geschaffte Aufgabe bekommst du 1 Minute Zeit für Villa und Besuche (höchstens 5 Minuten).</p>
     <div class="homeFoot"><button id="homePw">🔑 Passwort ändern</button><button id="homeLogout">Abmelden</button></div>
   </div>
 </div>
@@ -411,7 +429,7 @@
     <div class="apps" id="learnCats">
       <button class="app" data-cat="wort"><span class="aic">🔤</span><b>Wortarten</b><small>Nomen, Verb, Adjektiv … · Präpositionen</small></button>
       <button class="app" data-cat="satz"><span class="aic">🧩</span><b>Satzglieder</b><small>Subjekt, Prädikat, Objekte, Adverbiale</small></button>
-      <button class="app" data-cat="recht"><span class="aic">✏️</span><b>Rechtschreibung</b><small>Groß- und Kleinschreibung</small></button>
+      <button class="app" data-cat="recht"><span class="aic">✏️</span><b>Rechtschreibung</b><small>Groß/klein · Fehler finden · FRESCH</small></button>
     </div>
     <div class="levels hidden" id="cat-wort">
       <button class="lvl" data-level="1"><b>⭐ Stufe 1</b><div class="tags" data-tags="1"></div><p style="margin:.4rem 0 0">10 € pro Wort</p></button>
@@ -424,6 +442,8 @@
       <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
     <div class="levels hidden" id="cat-recht">
+      <button class="lvl" id="fehlerStart" style="background:#f4efe2"><b>🔍 Fehler finden</b><div class="tags"><span class="tag" style="background:#a65a52">falsch geschriebene Wörter finden und verbessern</span></div><p style="margin:.4rem 0 0">15 € pro verbessertem Wort</p></button>
+      <button class="lvl" id="freschStart" style="background:#eef1f3"><b>🧩 FRESCH-Strategien</b><div class="tags"><span class="tag" style="background:#4f7f80">🎵 Schwingen · ↔️ Verlängern · 🔁 Ableiten · 🧠 Merken</span></div><p style="margin:.4rem 0 0">10 € pro richtigem Schritt</p></button>
       <button class="lvl" id="capsStart" style="background:#f1eef4"><b>🔠 Groß- und Kleinschreibung</b><div class="tags"><span class="tag" style="background:#7a6a96">TEXT IN GROSSBUCHSTABEN → richtig abtippen</span></div><p style="margin:.4rem 0 0">5 € pro richtigem Wort</p></button>
     </div>
   </div>
@@ -529,14 +549,14 @@ const TYPES = {
           info:'Frage: Wen oder was …? Beispiel: Er liest (was?) ein Buch.' },
   DO:   { name:'Dativobjekt', alt:'Wem?',           color:'#7a6a96', is:'das Dativobjekt', isnt:'nicht das Dativobjekt',
           info:'Frage: Wem …? Beispiel: Sie hilft (wem?) dem Kind.' },
-  ADV:  { icon:'🧭⏰🛠️', name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#b07a4a', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
+  ADV:  { name:'Adverbiale',  alt:'Wo? Wann? Wie?', color:'#b07a4a', is:'eine adverbiale Bestimmung', isnt:'keine adverbiale Bestimmung',
           info:'Adverbiale Bestimmung: sagt, wo, wann, wie oder womit etwas passiert.' },
   // Stufe 5: Adverbiale genauer
-  ADVO: { icon:'🧭', name:'Adverbiale des Ortes', alt:'Wo? Wohin?', color:'#b07a4a', is:'eine adverbiale Bestimmung des Ortes', isnt:'keine adverbiale Bestimmung des Ortes',
+  ADVO: { name:'Adverbiale des Ortes', alt:'Wo? Wohin?', color:'#b07a4a', is:'eine adverbiale Bestimmung des Ortes', isnt:'keine adverbiale Bestimmung des Ortes',
           info:'Sagt, wo etwas passiert oder wohin es geht. Beispiel: Der Hund schläft (wo?) unter dem Tisch.' },
-  ADVZ: { icon:'⏰', name:'Adverbiale der Zeit', alt:'Wann? Wie lange?', color:'#a08a52', is:'eine adverbiale Bestimmung der Zeit', isnt:'keine adverbiale Bestimmung der Zeit',
+  ADVZ: { name:'Adverbiale der Zeit', alt:'Wann? Wie lange?', color:'#a08a52', is:'eine adverbiale Bestimmung der Zeit', isnt:'keine adverbiale Bestimmung der Zeit',
           info:'Sagt, wann etwas passiert. Beispiel: Ich trinke (wann?) nach dem Sport Wasser.' },
-  ADVA: { icon:'🛠️', name:'Adverbiale der Art und Weise', alt:'Wie? Womit?', color:'#9a6078', is:'eine adverbiale Bestimmung der Art und Weise', isnt:'keine adverbiale Bestimmung der Art und Weise',
+  ADVA: { name:'Adverbiale der Art und Weise', alt:'Wie? Womit?', color:'#9a6078', is:'eine adverbiale Bestimmung der Art und Weise', isnt:'keine adverbiale Bestimmung der Art und Weise',
           info:'Sagt, wie oder womit etwas passiert. Beispiel: Er schneidet (womit?) mit einem Messer.' }
 };
 const LEVELS = { 1:['N','V','A'], 2:['N','V','A','ART','PRO'], 3:['N','V','A','ART','PRO','PRAE','KONJ'], 4:['S','P','AO','DO','ADV'], 5:['S','P','AO','DO','ADVO','ADVZ','ADVA'] };
@@ -626,7 +646,51 @@ const SENTENCES = [
   [['Auf','PRAE','on','في','на'],['dem','ART'],['Feld','N','field','حقل','поле'],['arbeitet','V','works','يعمل','работает'],['der','ART'],['Bauer','N','farmer','مزارع','фермер'],['mit','PRAE','with','بـ','с'],['großer','A','great','كبير','большой'],['Freude','N','joy','فرح','радость'],'.'],
   [['In','PRAE','in','في','в'],['der','ART'],['Nacht','N','night','ليل','ночь'],['fliegt','V','flies','تطير','летит'],['die','ART'],['Pilotin','N','pilot','طيّارة','пилот'],['über','PRAE','over','فوق','над'],['das','ART'],['Meer','N','sea','بحر','море'],'.'],
   [['Vor','PRAE','before','قبل','перед'],['dem','ART'],['Mittagessen','N','lunch','غداء','обед'],['bringt','V','brings','يُحضر','приносит'],['uns','PRO','us','لنا','нам'],['der','ART'],['Postbote','N','postman','ساعي البريد','почтальон'],['ein','ART'],['Paket','N','parcel','طرد','посылка'],'.'],
-  [['Einen','ART'],['Brief','N','letter','رسالة','письмо'],['schreibe','V','write','أكتب','пишу'],['ich','PRO','I','أنا','я'],['nach','PRAE','after','بعد','после'],['dem','ART'],['Frühstück','N','breakfast','فطور','завтрак'],'.']
+  [['Einen','ART'],['Brief','N','letter','رسالة','письмо'],['schreibe','V','write','أكتب','пишу'],['ich','PRO','I','أنا','я'],['nach','PRAE','after','بعد','после'],['dem','ART'],['Frühstück','N','breakfast','فطور','завтрак'],'.'],
+  [['Der','ART'],['Fischer','N','fisherman','صيّاد','рыбак'],['fängt','V','catches','يصطاد','ловит'],['einen','ART'],['großen','A','big','كبير','большой'],['Fisch','N','fish','سمكة','рыба'],'.'],
+  [['Die','ART'],['Ärztin','N','doctor','طبيبة','врач'],['gibt','V','gives','تعطي','даёт'],['dem','ART'],['Jungen','N','boy','ولد','мальчик'],['eine','ART'],['Tablette','N','pill','حبّة دواء','таблетка'],'.'],
+  [['Hinter','PRAE','behind','خلف','за'],['dem','ART'],['Haus','N','house','بيت','дом'],['wachsen','V','grow','تنمو','растут'],['bunte','A','colourful','ملوّن','разноцветный'],['Blumen','N','flowers','أزهار','цветы'],'.'],
+  [['Nach','PRAE','after','بعد','после'],['der','ART'],['Schule','N','school','مدرسة','школа'],['besucht','V','visits','تزور','посещает'],['Lena','N','Lena','لينا','Лена'],['den','ART'],['Zoo','N','zoo','حديقة الحيوان','зоопарк'],'.'],
+  [['Der','ART'],['Opa','N','grandpa','جدّ','дедушка'],['erzählt','V','tells','يحكي','рассказывает'],['den','ART'],['Kindern','N','children','أطفال','дети'],['eine','ART'],['spannende','A','exciting','مشوّق','захватывающий'],['Geschichte','N','story','قصّة','история'],'.'],
+  [['Mit','PRAE','with','بـ','с'],['einem','ART'],['Pinsel','N','brush','فرشاة','кисть'],['malt','V','paints','ترسم','рисует'],['das','ART'],['Mädchen','N','girl','بنت','девочка'],['eine','ART'],['Sonne','N','sun','شمس','солнце'],'.'],
+  [['Der','ART'],['Bus','N','bus','حافلة','автобус'],['hält','V','stops','يتوقّف','останавливается'],['vor','PRAE','in front of','أمام','перед'],['dem','ART'],['Bahnhof','N','station','محطّة','вокзал'],'.'],
+  [['In','PRAE','in','في','в'],['der','ART'],['Nacht','N','night','ليل','ночь'],['bellt','V','barks','ينبح','лает'],['der','ART'],['Hund','N','dog','كلب','собака'],'.'],
+  [['Die','ART'],['Schülerin','N','pupil','تلميذة','ученица'],['liest','V','reads','تقرأ','читает'],['ein','ART'],['dickes','A','thick','سميك','толстый'],['Buch','N','book','كتاب','книга'],'.'],
+  [['Wir','PRO','we','نحن','мы'],['kaufen','V','buy','نشتري','покупаем'],['auf','PRAE','at','في','на'],['dem','ART'],['Markt','N','market','سوق','рынок'],['frische','A','fresh','طازج','свежий'],['Äpfel','N','apples','تفّاح','яблоки'],'.'],
+  [['Der','ART'],['Polizist','N','police officer','شرطي','полицейский'],['hilft','V','helps','يساعد','помогает'],['der','ART'],['alten','A','old','عجوز','старый'],['Frau','N','woman','امرأة','женщина'],'.'],
+  [['Nach','PRAE','after','بعد','после'],['dem','ART'],['Regen','N','rain','مطر','дождь'],['scheint','V','shines','تشرق','светит'],['die','ART'],['Sonne','N','sun','شمس','солнце'],'.'],
+  [['Der','ART'],['Maler','N','painter','دهّان','маляр'],['streicht','V','paints','يدهن','красит'],['die','ART'],['Wand','N','wall','جدار','стена'],['mit','PRAE','with','بـ','с'],['einer','ART'],['Rolle','N','roller','أسطوانة','валик'],'.'],
+  [['Die','ART'],['Kinder','N','children','أطفال','дети'],['bauen','V','build','يبنون','строят'],['auf','PRAE','on','في','на'],['dem','ART'],['Spielplatz','N','playground','ملعب','детская площадка'],['eine','ART'],['Burg','N','castle','قلعة','крепость'],'.'],
+  [['Dem','ART'],['Lehrer','N','teacher','معلّم','учитель'],['zeigt','V','shows','يُري','показывает'],['der','ART'],['Schüler','N','pupil','تلميذ','ученик'],['das','ART'],['Heft','N','exercise book','دفتر','тетрадь'],'.'],
+  [['Der','ART'],['Bäcker','N','baker','خبّاز','пекарь'],['steht','V','stands','يقف','стоит'],['vor','PRAE','in front of','أمام','перед'],['dem','ART'],['Ofen','N','oven','فرن','печь'],'.'],
+  [['Einen','ART'],['warmen','A','warm','دافئ','тёплый'],['Pullover','N','sweater','كنزة','свитер'],['trägt','V','wears','يرتدي','носит'],['der','ART'],['Junge','N','boy','ولد','мальчик'],'.'],
+  [['Die','ART'],['Feuerwehr','N','fire brigade','الإطفاء','пожарные'],['löscht','V','puts out','تُطفئ','тушит'],['das','ART'],['Feuer','N','fire','نار','огонь'],['mit','PRAE','with','بـ','с'],['Wasser','N','water','ماء','вода'],'.'],
+  [['In','PRAE','in','في','на'],['den','ART'],['Ferien','N','holidays','عطلة','каникулы'],['fahren','V','travel','نسافر','едем'],['wir','PRO','we','نحن','мы'],['in','PRAE','into','إلى','в'],['die','ART'],['Berge','N','mountains','جبال','горы'],'.'],
+  [['Die','ART'],['Katze','N','cat','قطّة','кошка'],['fängt','V','catches','تصطاد','ловит'],['eine','ART'],['kleine','A','small','صغير','маленький'],['Maus','N','mouse','فأر','мышь'],'.'],
+  [['Der','ART'],['Verkäufer','N','shop assistant','بائع','продавец'],['gibt','V','gives','يعطي','даёт'],['der','ART'],['Kundin','N','customer','زبونة','покупательница'],['das','ART'],['Wechselgeld','N','change','الباقي','сдача'],'.'],
+  [['Vor','PRAE','before','قبل','перед'],['dem','ART'],['Essen','N','meal','طعام','еда'],['waschen','V','wash','يغسلون','моют'],['die','ART'],['Kinder','N','children','أطفال','дети'],['die','ART'],['Hände','N','hands','أيدي','руки'],'.'],
+  [['Mit','PRAE','with','بـ','с'],['lauter','A','loud','عالٍ','громкий'],['Stimme','N','voice','صوت','голос'],['singt','V','sings','يغنّي','поёт'],['der','ART'],['Chor','N','choir','جوقة','хор'],['ein','ART'],['Lied','N','song','أغنية','песня'],'.'],
+  [['Die','ART'],['Lehrerin','N','teacher','معلّمة','учительница'],['schenkt','V','gives (as a present)','تُهدي','дарит'],['der','ART'],['Klasse','N','class','الصفّ','класс'],['einen','ART'],['Kuchen','N','cake','كعكة','торт'],'.'],
+  [['Der','ART'],['Vogel','N','bird','طائر','птица'],['sitzt','V','sits','يجلس','сидит'],['auf','PRAE','on','على','на'],['dem','ART'],['Dach','N','roof','سطح','крыша'],'.'],
+  [['In','PRAE','in','في','на'],['der','ART'],['Küche','N','kitchen','مطبخ','кухня'],['kocht','V','cooks','يطبخ','варит'],['Papa','N','dad','أبي','папа'],['eine','ART'],['Suppe','N','soup','حساء','суп'],'.'],
+  [['Der','ART'],['Gärtner','N','gardener','بستاني','садовник'],['gießt','V','waters','يسقي','поливает'],['die','ART'],['Pflanzen','N','plants','نباتات','растения'],['mit','PRAE','with','بـ','из'],['einer','ART'],['Kanne','N','watering can','إبريق','лейка'],'.'],
+  [['Die','ART'],['Oma','N','grandma','جدّة','бабушка'],['strickt','V','knits','تحيك','вяжет'],['dem','ART'],['Baby','N','baby','طفل رضيع','малыш'],['eine','ART'],['Mütze','N','hat','قبّعة','шапка'],'.'],
+  [['Während','PRAE','during','أثناء','во время'],['der','ART'],['Fahrt','N','journey','رحلة','поездка'],['schläft','V','sleeps','ينام','спит'],['das','ART'],['Kind','N','child','طفل','ребёнок'],'.'],
+  [['Er','PRO','he','هو','он'],['repariert','V','repairs','يُصلح','ремонтирует'],['das','ART'],['Fahrrad','N','bicycle','درّاجة','велосипед'],['mit','PRAE','with','بـ','с'],['einem','ART'],['Werkzeug','N','tool','أداة','инструмент'],'.'],
+  [['Das','ART'],['Flugzeug','N','plane','طائرة','самолёт'],['landet','V','lands','تهبط','приземляется'],['auf','PRAE','at','في','в'],['dem','ART'],['Flughafen','N','airport','مطار','аэропорт'],'.'],
+  [['Nach','PRAE','after','بعد','после'],['dem','ART'],['Training','N','training','تدريب','тренировка'],['duscht','V','showers','يستحمّ','принимает душ'],['der','ART'],['Spieler','N','player','لاعب','игрок'],'.'],
+  [['Die','ART'],['Mutter','N','mother','أمّ','мама'],['kauft','V','buys','تشتري','покупает'],['dem','ART'],['Kind','N','child','طفل','ребёнок'],['ein','ART'],['Eis','N','ice cream','مثلّجات','мороженое'],'.'],
+  [['Ein','ART'],['großer','A','big','كبير','большой'],['Hund','N','dog','كلب','собака'],['läuft','V','runs','يركض','бежит'],['durch','PRAE','through','عبر','через'],['den','ART'],['Park','N','park','حديقة','парк'],'.'],
+  [['Sie','PRO','she','هي','она'],['schreibt','V','writes','تكتب','пишет'],['den','ART'],['Brief','N','letter','رسالة','письмо'],['mit','PRAE','with','بـ','с'],['einem','ART'],['Füller','N','fountain pen','قلم حبر','перьевая ручка'],'.'],
+  [['Den','ART'],['Ball','N','ball','كرة','мяч'],['wirft','V','throws','يرمي','бросает'],['der','ART'],['Torwart','N','goalkeeper','حارس المرمى','вратарь'],['über','PRAE','across','فوق','через'],['das','ART'],['Feld','N','pitch','ملعب','поле'],'.'],
+  [['Der','ART'],['Bauer','N','farmer','مزارع','фермер'],['füttert','V','feeds','يُطعم','кормит'],['die','ART'],['Kühe','N','cows','أبقار','коровы'],['nach','PRAE','after','بعد','после'],['der','ART'],['Arbeit','N','work','عمل','работа'],'.'],
+  [['Mit','PRAE','by','بـ','на'],['dem','ART'],['Zug','N','train','قطار','поезд'],['fahren','V','travel','نسافر','едем'],['wir','PRO','we','نحن','мы'],['nach','PRAE','to','إلى','в'],['Berlin','N','Berlin','برلين','Берлин'],'.'],
+  [['Der','ART'],['Sportler','N','athlete','رياضي','спортсмен'],['trinkt','V','drinks','يشرب','пьёт'],['nach','PRAE','after','بعد','после'],['dem','ART'],['Lauf','N','run','جري','пробежка'],['kaltes','A','cold','بارد','холодный'],['Wasser','N','water','ماء','вода'],'.'],
+  [['Dem','ART'],['Hund','N','dog','كلب','собака'],['bringt','V','brings','يُحضر','приносит'],['das','ART'],['Kind','N','child','طفل','ребёнок'],['einen','ART'],['Knochen','N','bone','عظمة','кость'],'.'],
+  [['Die','ART'],['Tänzerin','N','dancer','راقصة','танцовщица'],['tanzt','V','dances','ترقص','танцует'],['auf','PRAE','on','على','на'],['der','ART'],['Bühne','N','stage','مسرح','сцена'],'.'],
+  [['Ich','PRO','I','أنا','я'],['esse','V','eat','آكل','ем'],['ein','ART'],['Brot','N','bread','خبز','хлеб'],['und','KONJ','and','و','и'],['einen','ART'],['Apfel','N','apple','تفّاحة','яблоко'],'.'],
+  [['Lisa','N','Lisa','ليزا','Лиза'],['und','KONJ','and','و','и'],['Tom','N','Tom','توم','Том'],['spielen','V','play','يلعبان','играют'],['auf','PRAE','in','في','на'],['der','ART'],['Straße','N','street','شارع','улица'],'.'],
+  [['Der','ART'],['Pilot','N','pilot','طيّار','пилот'],['fliegt','V','flies','يطير','летит'],['das','ART'],['Flugzeug','N','plane','طائرة','самолёт'],['über','PRAE','over','فوق','над'],['die','ART'],['Wolken','N','clouds','غيوم','облака'],'.']
 ];
 
 // Stufe 4 + 5: Satzglieder je Satz (Nummer des Satzes oben, ab 0) – [Satzglied, Anzahl Wörter]
@@ -670,7 +734,51 @@ const SATZGLIEDER = {
   38:[['ADVO',3],['P',1],['S',2],['ADVA',3]],
   39:[['ADVZ',3],['P',1],['S',2],['ADVO',3]],
   40:[['ADVZ',3],['P',1],['DO',1],['S',2],['AO',2]],
-  41:[['AO',2],['P',1],['S',1],['ADVZ',3]]
+  41:[['AO',2],['P',1],['S',1],['ADVZ',3]],
+  42:[['S',2],['P',1],['AO',3]],
+  43:[['S',2],['P',1],['DO',2],['AO',2]],
+  44:[['ADVO',3],['P',1],['S',2]],
+  45:[['ADVZ',3],['P',1],['S',1],['AO',2]],
+  46:[['S',2],['P',1],['DO',2],['AO',3]],
+  47:[['ADVA',3],['P',1],['S',2],['AO',2]],
+  48:[['S',2],['P',1],['ADVO',3]],
+  49:[['ADVZ',3],['P',1],['S',2]],
+  50:[['S',2],['P',1],['AO',3]],
+  51:[['S',1],['P',1],['ADVO',3],['AO',2]],
+  52:[['S',2],['P',1],['DO',3]],
+  53:[['ADVZ',3],['P',1],['S',2]],
+  54:[['S',2],['P',1],['AO',2],['ADVA',3]],
+  55:[['S',2],['P',1],['ADVO',3],['AO',2]],
+  56:[['DO',2],['P',1],['S',2],['AO',2]],
+  57:[['S',2],['P',1],['ADVO',3]],
+  58:[['AO',3],['P',1],['S',2]],
+  59:[['S',2],['P',1],['AO',2],['ADVA',2]],
+  60:[['ADVZ',3],['P',1],['S',1],['ADVO',3]],
+  61:[['S',2],['P',1],['AO',3]],
+  62:[['S',2],['P',1],['DO',2],['AO',2]],
+  63:[['ADVZ',3],['P',1],['S',2],['AO',2]],
+  64:[['ADVA',3],['P',1],['S',2],['AO',2]],
+  65:[['S',2],['P',1],['DO',2],['AO',2]],
+  66:[['S',2],['P',1],['ADVO',3]],
+  67:[['ADVO',3],['P',1],['S',1],['AO',2]],
+  68:[['S',2],['P',1],['AO',2],['ADVA',3]],
+  69:[['S',2],['P',1],['DO',2],['AO',2]],
+  70:[['ADVZ',3],['P',1],['S',2]],
+  71:[['S',1],['P',1],['AO',2],['ADVA',3]],
+  72:[['S',2],['P',1],['ADVO',3]],
+  73:[['ADVZ',3],['P',1],['S',2]],
+  74:[['S',2],['P',1],['DO',2],['AO',2]],
+  75:[['S',3],['P',1],['ADVO',3]],
+  76:[['S',1],['P',1],['AO',2],['ADVA',3]],
+  77:[['AO',2],['P',1],['S',2],['ADVO',3]],
+  78:[['S',2],['P',1],['AO',2],['ADVZ',3]],
+  79:[['ADVA',3],['P',1],['S',1],['ADVO',2]],
+  80:[['S',2],['P',1],['ADVZ',3],['AO',2]],
+  81:[['DO',2],['P',1],['S',2],['AO',2]],
+  82:[['S',2],['P',1],['ADVO',3]],
+  83:[['S',1],['P',1],['AO',5]],
+  84:[['S',3],['P',1],['ADVO',3]],
+  85:[['S',2],['P',1],['AO',2],['ADVO',3]]
 };
 
 // Übersetzte Erklärungen für die Felder (werden unter dem deutschen Text gezeigt)
@@ -770,7 +878,51 @@ const SENT_TR = [
   { en:'The farmer works in the field with great joy.', ru:'Фермер с большой радостью работает в поле.', ar:'المزارع يعمل في الحقل بفرح كبير.' },
   { en:'The pilot flies over the sea at night.', ru:'Лётчица ночью летит над морем.', ar:'الطيّارة تطير فوق البحر في الليل.' },
   { en:'The postman brings us a parcel before lunch.', ru:'Почтальон приносит нам посылку перед обедом.', ar:'ساعي البريد يُحضر لنا طردًا قبل الغداء.' },
-  { en:'I write a letter after breakfast.', ru:'После завтрака я пишу письмо.', ar:'أكتب رسالة بعد الفطور.' }
+  { en:'I write a letter after breakfast.', ru:'После завтрака я пишу письмо.', ar:'أكتب رسالة بعد الفطور.' },
+  { en:"The fisherman catches a big fish.", ru:"Рыбак ловит большую рыбу.", ar:"الصيّاد يصطاد سمكة كبيرة." },
+  { en:"The doctor gives the boy a pill.", ru:"Врач даёт мальчику таблетку.", ar:"الطبيبة تعطي الولد حبّة دواء." },
+  { en:"Colourful flowers grow behind the house.", ru:"За домом растут разноцветные цветы.", ar:"خلف البيت تنمو أزهار ملوّنة." },
+  { en:"After school Lena visits the zoo.", ru:"После школы Лена идёт в зоопарк.", ar:"بعد المدرسة تزور لينا حديقة الحيوان." },
+  { en:"Grandpa tells the children an exciting story.", ru:"Дедушка рассказывает детям захватывающую историю.", ar:"الجدّ يحكي للأطفال قصّة مشوّقة." },
+  { en:"The girl paints a sun with a brush.", ru:"Девочка рисует кистью солнце.", ar:"البنت ترسم شمسًا بفرشاة." },
+  { en:"The bus stops in front of the station.", ru:"Автобус останавливается перед вокзалом.", ar:"الحافلة تتوقّف أمام المحطّة." },
+  { en:"The dog barks in the night.", ru:"Ночью лает собака.", ar:"في الليل ينبح الكلب." },
+  { en:"The pupil reads a thick book.", ru:"Ученица читает толстую книгу.", ar:"التلميذة تقرأ كتابًا سميكًا." },
+  { en:"We buy fresh apples at the market.", ru:"Мы покупаем на рынке свежие яблоки.", ar:"نحن نشتري تفّاحًا طازجًا من السوق." },
+  { en:"The police officer helps the old woman.", ru:"Полицейский помогает пожилой женщине.", ar:"الشرطي يساعد المرأة العجوز." },
+  { en:"After the rain the sun shines.", ru:"После дождя светит солнце.", ar:"بعد المطر تشرق الشمس." },
+  { en:"The painter paints the wall with a roller.", ru:"Маляр красит стену валиком.", ar:"الدهّان يدهن الجدار بأسطوانة." },
+  { en:"The children build a castle on the playground.", ru:"Дети строят на площадке крепость.", ar:"الأطفال يبنون قلعة في الملعب." },
+  { en:"The pupil shows the teacher the exercise book.", ru:"Ученик показывает учителю тетрадь.", ar:"التلميذ يُري المعلّم الدفتر." },
+  { en:"The baker stands in front of the oven.", ru:"Пекарь стоит перед печью.", ar:"الخبّاز يقف أمام الفرن." },
+  { en:"The boy wears a warm sweater.", ru:"Мальчик носит тёплый свитер.", ar:"الولد يرتدي كنزة دافئة." },
+  { en:"The fire brigade puts out the fire with water.", ru:"Пожарные тушат огонь водой.", ar:"رجال الإطفاء يُطفئون النار بالماء." },
+  { en:"In the holidays we travel to the mountains.", ru:"На каникулах мы едем в горы.", ar:"في العطلة نسافر إلى الجبال." },
+  { en:"The cat catches a small mouse.", ru:"Кошка ловит маленькую мышь.", ar:"القطّة تصطاد فأرًا صغيرًا." },
+  { en:"The shop assistant gives the customer the change.", ru:"Продавец даёт покупательнице сдачу.", ar:"البائع يعطي الزبونة الباقي." },
+  { en:"Before the meal the children wash their hands.", ru:"Перед едой дети моют руки.", ar:"قبل الطعام يغسل الأطفال أيديهم." },
+  { en:"The choir sings a song with a loud voice.", ru:"Хор громко поёт песню.", ar:"الجوقة تغنّي أغنية بصوت عالٍ." },
+  { en:"The teacher gives the class a cake.", ru:"Учительница дарит классу торт.", ar:"المعلّمة تُهدي الصفّ كعكة." },
+  { en:"The bird sits on the roof.", ru:"Птица сидит на крыше.", ar:"الطائر يجلس على السطح." },
+  { en:"Dad cooks a soup in the kitchen.", ru:"На кухне папа варит суп.", ar:"في المطبخ يطبخ أبي حساءً." },
+  { en:"The gardener waters the plants with a watering can.", ru:"Садовник поливает растения из лейки.", ar:"البستاني يسقي النباتات بإبريق." },
+  { en:"Grandma knits the baby a hat.", ru:"Бабушка вяжет малышу шапку.", ar:"الجدّة تحيك للطفل قبّعة." },
+  { en:"The child sleeps during the journey.", ru:"Во время поездки ребёнок спит.", ar:"أثناء الرحلة ينام الطفل." },
+  { en:"He repairs the bicycle with a tool.", ru:"Он ремонтирует велосипед инструментом.", ar:"هو يُصلح الدرّاجة بأداة." },
+  { en:"The plane lands at the airport.", ru:"Самолёт приземляется в аэропорту.", ar:"الطائرة تهبط في المطار." },
+  { en:"After training the player takes a shower.", ru:"После тренировки игрок принимает душ.", ar:"بعد التدريب يستحمّ اللاعب." },
+  { en:"The mother buys the child an ice cream.", ru:"Мама покупает ребёнку мороженое.", ar:"الأمّ تشتري للطفل مثلّجات." },
+  { en:"A big dog runs through the park.", ru:"Большая собака бежит через парк.", ar:"كلب كبير يركض عبر الحديقة." },
+  { en:"She writes the letter with a fountain pen.", ru:"Она пишет письмо перьевой ручкой.", ar:"هي تكتب الرسالة بقلم حبر." },
+  { en:"The goalkeeper throws the ball across the pitch.", ru:"Вратарь бросает мяч через поле.", ar:"حارس المرمى يرمي الكرة فوق الملعب." },
+  { en:"The farmer feeds the cows after work.", ru:"Фермер кормит коров после работы.", ar:"المزارع يُطعم الأبقار بعد العمل." },
+  { en:"We travel to Berlin by train.", ru:"Мы едем в Берлин на поезде.", ar:"نسافر إلى برلين بالقطار." },
+  { en:"After the run the athlete drinks cold water.", ru:"После пробежки спортсмен пьёт холодную воду.", ar:"الرياضي يشرب ماءً باردًا بعد الجري." },
+  { en:"The child brings the dog a bone.", ru:"Ребёнок приносит собаке кость.", ar:"الطفل يُحضر للكلب عظمة." },
+  { en:"The dancer dances on the stage.", ru:"Танцовщица танцует на сцене.", ar:"الراقصة ترقص على المسرح." },
+  { en:"I eat a bread roll and an apple.", ru:"Я ем хлеб и яблоко.", ar:"أنا آكل خبزًا وتفّاحة." },
+  { en:"Lisa and Tom play in the street.", ru:"Лиза и Том играют на улице.", ar:"ليزا وتوم يلعبان في الشارع." },
+  { en:"The pilot flies the plane over the clouds.", ru:"Пилот ведёт самолёт над облаками.", ar:"الطيّار يقود الطائرة فوق الغيوم." }
 ];
 let curSi = -1;
 function sentenceText(si){ return SENTENCES[si].map(t => typeof t === 'string' ? t : t[0]).join(' ').replace(/ ([.,!?])/g, '$1'); }
@@ -792,7 +944,7 @@ function updateFieldTrans(){
 }
 function updateSentTrans(){
   const box = $('sentTrans'); if (!box) return;
-  if (level === 'T'){ box.classList.add('hidden'); return; }
+  if (level === 'T' || level === 'F' || level === 'R'){ box.classList.add('hidden'); return; }
   if (level === 'P'){
     const t = prep && prep.tasks[prep.i], m = t && PREP_TR[t.text], L = LANGS[save.lang];
     const show = save.showTrans && m && m[save.lang];
@@ -891,7 +1043,7 @@ const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a
 const COLOR_PRICE = 20;
 const DESIGN_TIME = 300;   // (alt, nur noch für Texte)
 const TASK_TIME = 60;      // so viele Sekunden Zeit für Villa & Besuche gibt es pro geschaffter Aufgabe
-const MAX_TIME = 600;      // höchstens so viel Zeit kann man ansammeln (10 Minuten)
+const MAX_TIME = 300;      // höchstens so viel Zeit kann man ansammeln (5 Minuten)
 const QUIZ_EVERY = 10;     // nach so vielen Sätzen kommt ein Kategorien-Check
 const QUIZ_PAY = 10;       // Geld pro richtig zugeordneter Erklärung
 const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
@@ -946,10 +1098,14 @@ function applyTransSetting(){
   $('transChk').checked = on;
   $('langSel').classList.toggle('hidden', !on);
   $('langSel2').classList.toggle('hidden', !on);
-  $('transBar').classList.toggle('hidden', !on || level === 'P' || level === 'T');
+  $('transBar').classList.toggle('hidden', !on || typeof level === 'string' || !!quiz);
   updateFieldTrans(); updateSentTrans();
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
   if (level === 'T'){ $('taskLabel').textContent = 'Schreib diesen Text unten richtig ab – mit Groß- und Kleinbuchstaben.'; return; }
+  if (level === 'F'){ $('taskLabel').textContent = 'In diesem Text sind Wörter falsch geschrieben. Tippe sie an und verbessere sie.'; return; }
+  if (level === 'R') return;
+  if (quiz) return;
+  if (reverse){ $('taskLabel').textContent = '🔄 Andersherum: Ziehe jede Kategorie auf ' + (level >= 4 ? 'das passende Satzglied.' : 'das passende Wort.') + ' Du kannst eine Kategorie auch mehrmals benutzen.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
@@ -1012,7 +1168,7 @@ function sameFamily(a, b){
   return key(a) === key(b);
 }
 function startLevel(l){
-  level = l; quiz = null; quizCounter = 0; quizShownAt = 0;
+  level = l; quiz = null; quizCounter = 0; quizShownAt = 0; reverse = false;
   showScreen(null);
   refillOrder(); streak = {}; totalRight = {};
   $('startOv').classList.add('hidden');
@@ -1030,7 +1186,10 @@ function buildFields(){
     d.innerHTML = (T.icon ? `<div class="ficon" aria-hidden="true">${T.icon}</div>` : '') +
                   `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
                    <div class="expl"><div>${T.info}<details class="xtrd hidden"><summary></summary><div class="xtr"></div></details></div></div><div class="got"></div><div class="stars"></div>`;
-    d.addEventListener('click', e => { if (e.target.closest('details')) return; if (selected && !selected.done && !selected.other) tryPlace(selected, d); else catSound(t); });
+    d.addEventListener('click', e => { if (e.target.closest('details')) return;
+      if (reverse){ if (d._dragged){ d._dragged = false; return; } document.querySelectorAll('.field.selcat').forEach(x => x.classList.remove('selcat')); selCat = d; d.classList.add('selcat'); catSound(t); return; }
+      if (selected && !selected.done && !selected.other) tryPlace(selected, d); else catSound(t); });
+    attachCatDrag(d);
     f.appendChild(d);
   }
   updateFieldTrans();
@@ -1063,7 +1222,9 @@ function loadSentence(){
       items.push({ word:t.word, type:t.wtype, wtype:t.wtype, tr:t.tr, tries:0, done:false, other: !LEVELS[level].includes(t.wtype) });
     }
   }
-  earnedThisSentence = 0; perfect = true; selected = null; quiz = null;
+  earnedThisSentence = 0; perfect = true; selected = null; quiz = null; selCat = null;
+  reverse = sIdx > 0 && Math.random() < REVERSE_CHANCE;
+  $('game').classList.toggle('rev', reverse);
   if (!$('fields').querySelector('.field')) buildFields();
   $('lvlPill').textContent = level === 4 ? 'Stufe 4 · Satzglieder' : level === 5 ? 'Stufe 5 · Adverbiale' : 'Stufe ' + level;
   $('progPill').textContent = 'Satz ' + seenList(level).length + ' / ' + levelPool(level).length;
@@ -1082,6 +1243,7 @@ function renderSentence(){
     c.textContent = it.word; it.el = c;
     if (it.other){ c.className = 'chip other'; c.title = 'Diese Wortart kommt erst in einer höheren Stufe.';
       c.addEventListener('click', () => selectIt(it)); }
+    else if (reverse){ c.className = 'chip'; c.addEventListener('click', () => { if (it.done) return selectIt(it); if (selCat) tryPlace(it, selCat); else { selectIt(it); toast('Tippe zuerst eine Kategorie an oder zieh sie auf das Wort.'); } }); }
     else { c.className = 'chip'; attachDrag(c, it); }
     box.appendChild(c);
   }
@@ -1142,6 +1304,36 @@ function attachDrag(el, it){
     start = null;
   });
   el.addEventListener('pointercancel', () => { autoScroll.on = false; cancelAnimationFrame(autoScroll.raf); if (ghost){ ghost.remove(); ghost = null; el.classList.remove('dragging'); } start = null; });
+}
+// Andersherum: Kategorie-Feld auf ein Wort ziehen
+function attachCatDrag(d){
+  let start = null, ghost = null, over = null;
+  const chipAt = (x, y) => { const el = document.elementFromPoint(x, y), c = el && el.closest('#sentence .chip'); return c && !c.classList.contains('done') && !c.classList.contains('other') ? c : null; };
+  d.addEventListener('pointerdown', e => { if (!reverse || e.target.closest('details')) return; start = { x:e.clientX, y:e.clientY, id:e.pointerId }; try { d.setPointerCapture(e.pointerId); } catch(err){} });
+  d.addEventListener('pointermove', e => {
+    if (!start || e.pointerId !== start.id) return;
+    if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8){
+      const T = TYPES[d.dataset.type];
+      ghost = document.createElement('div'); ghost.className = 'catghost'; ghost.style.background = T.color; ghost.textContent = T.name.replace(/\u00AD/g, '');
+      document.body.appendChild(ghost);
+    }
+    if (ghost){
+      ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+      const c = chipAt(e.clientX, e.clientY);
+      if (c !== over){ over && over.classList.remove('over'); over = c; c && c.classList.add('over'); }
+    }
+  });
+  const end = e => {
+    if (!start) return;
+    if (ghost){
+      ghost.remove(); ghost = null; d._dragged = true; setTimeout(() => d._dragged = false, 50);
+      over && over.classList.remove('over'); over = null;
+      const c = e.type === 'pointerup' && chipAt(e.clientX, e.clientY), it = c && items.find(i => i.el === c);
+      if (it) tryPlace(it, d);
+    }
+    start = null;
+  };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
 }
 function fieldAt(x, y){ const el = document.elementFromPoint(x, y); return el ? el.closest('.field') : null; }
 
@@ -1317,6 +1509,7 @@ function prepScene(sc){
 
 function startPrep(){
   showScreen(null);
+  reverse = false; $('game').classList.remove('rev');
   level = 'P'; curSi = -1;
   const pickFresh = (list, key, n, store) => {
     const seen = seenList(store);
@@ -1418,6 +1611,7 @@ if (window.visualViewport){ visualViewport.addEventListener('resize', fitViewpor
 
 function startCaps(){
   showScreen(null);
+  reverse = false; $('game').classList.remove('rev');
   level = 'T'; curSi = -1;
   const seen = seenList('T');
   let fresh = CAPS_TEXTS.map((_, i) => i).filter(i => !seen.includes(i));
@@ -1523,12 +1717,16 @@ function taskDone(amount, added){
 function nextTask(){
   if (level === 'P') startPrep();
   else if (level === 'T') startCaps();
+  else if (level === 'F') startFehler();
+  else if (level === 'R') startFresch();
   else if (quizCounter && quizCounter % QUIZ_EVERY === 0 && quizShownAt !== quizCounter){ quizShownAt = quizCounter; startQuiz(); }
   else { sIdx++; loadSentence(); }
 }
 
 /* ---------- Kategorien-Check: Erklärung → richtige Kategorie ---------- */
 let quiz = null, quizCounter = 0, quizShownAt = 0;
+let reverse = false, selCat = null;
+const REVERSE_CHANCE = 0.3;   // so oft kommt ein Satz „andersherum“
 function maskInfo(t){
   const T = TYPES[t], name = T.name.replace(/\u00AD/g, '');
   const words = [name, name.split(' ')[0]].filter(w => w.length > 3);
@@ -1575,10 +1773,206 @@ function quizDone(){
   const earned = quiz.earned; quiz = null;
   stat('K', 'done');
   persist(); updateMoney(); showGain(earned);
-  const added = addTime(TASK_TIME);
-  if (added > 0) setTimeout(() => toast('⏱ +1 Min. für Villa & Besuche – du hast jetzt ' + fmtTime(designLeft())), 900);
   const lv = level;
   setTimeout(() => { if (level === lv && inGame()){ buildFields(); sIdx++; loadSentence(); } }, 1500);
+}
+
+/* ================= Rechtschreibung: Fehlerwörter finden ================= */
+// [falsch|richtig] = falsch geschriebenes Wort mit der richtigen Schreibung
+const FEHLER_TEXTS = [
+  'Am Morgen fahre ich mit dem [Fahrad|Fahrrad] zur Schule. Der Weg ist nicht [weid|weit]. Vor der Schule warten meine [Froinde|Freunde].',
+  'Im Sommer [schwimen|schwimmen] wir im See. Das Wasser ist [kallt|kalt], aber es macht viel [Spas|Spaß].',
+  'Mein [Fater|Vater] arbeitet als Koch. Er kocht jeden Tag [lekere|leckere] Suppen. Am Abend ist er sehr [müte|müde].',
+  'Unser [Hunt|Hund] heißt Bello. Er spielt gern mit dem [Bal|Ball]. Nachts schläft er in seinem [Korp|Korb].',
+  'Im Winter liegt viel [Schne|Schnee]. Die Kinder bauen einen großen [Schneeman|Schneemann]. [Dannach|Danach] trinken sie heißen Tee.',
+  'Lena hat heute [Gebuhrtstag|Geburtstag]. Sie bekommt ein neues [Spiehl|Spiel]. Ihre Freunde singen ein [Lid|Lied].',
+  'Auf dem Markt kauft Mama frisches [Gemüße|Gemüse]. Die [Tomahten|Tomaten] sind rot. Ich trage die [schwehre|schwere] Tasche.',
+  'In der [Pausse|Pause] esse ich einen [Apfl|Apfel]. Danach spielen wir [Fusball|Fußball].',
+  'Die [Feuerwer|Feuerwehr] kommt sehr [schnel|schnell]. Sie löscht das [Feuher|Feuer].',
+  'Am Wochenende [besuchn|besuchen] wir den [Tsoo|Zoo]. Dort sehen wir einen großen [Elefannt|Elefant].',
+  'Meine [Schwesta|Schwester] liest gern [Bücha|Bücher]. Jeden Abend [ließt|liest] sie im Bett.',
+  'Der [Fogel|Vogel] sitzt auf dem Dach. Er singt ein [schönnes|schönes] Lied. Dann fliegt er [wek|weg].'
+];
+const FEHLER_PAY = 15;
+let fehl = null;   // { words:[{w, fix, found, punct}], left, earned, perfect }
+function startFehler(){
+  showScreen(null);
+  reverse = false; $('game').classList.remove('rev');
+  level = 'F'; curSi = -1;
+  $('game').classList.remove('capsmain', 'typing');
+  const seen = seenList('F');
+  let fresh = FEHLER_TEXTS.map((_, i) => i).filter(i => !seen.includes(i));
+  if (!fresh.length){ save.seen.F = []; fresh = FEHLER_TEXTS.map((_, i) => i); }
+  const idx = pick(fresh); seenList('F').push(idx); persist();
+  const words = [];
+  FEHLER_TEXTS[idx].replace(/\[([^|\]]+)\|([^\]]+)\]([.,!?]?)|(\S+)/g, (m, bad, fix, p, plain) => {
+    if (bad) words.push({ w:bad, fix, punct:p || '' });
+    else { const mm = plain.match(/^(.*?)([.,!?]?)$/); words.push({ w:mm[1], punct:mm[2] }); }
+    return m;
+  });
+  fehl = { words, left:words.filter(w => w.fix).length, earned:0, perfect:true };
+  $('lvlPill').textContent = '🔍 Fehler finden';
+  $('feedback').textContent = '';
+  applyTransSetting();
+  renderFehler();
+}
+function renderFehler(){
+  $('progPill').textContent = 'Noch ' + fehl.left + ' Fehler';
+  const box = $('sentence'); box.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'fehltext';
+  fehl.words.forEach(w => {
+    const b = document.createElement('button'); b.className = 'fw' + (w.found ? ' fixed' : '');
+    b.textContent = w.found ? w.fix : w.w;
+    b.onclick = () => tapFehler(w, b);
+    wrap.appendChild(b);
+    if (w.punct) wrap.appendChild(document.createTextNode(w.punct));
+    wrap.appendChild(document.createTextNode(' '));
+  });
+  box.appendChild(wrap);
+  const f = $('fields'); f.classList.remove('optgrid'); f.classList.add('capsmode');
+  f.innerHTML = `<div class="capsbox" id="fixBox"><div class="hint">Tippe auf ein Wort, das falsch geschrieben ist.</div></div>`;
+}
+function tapFehler(w, b){
+  if (w.found) return;
+  if (!w.fix){
+    fehl.perfect = false; penalty(b); beep(200,.2,'sawtooth');
+    b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad');
+    $('feedback').style.color = '#a65a52';
+    $('feedback').textContent = `„${w.w}“ ist richtig geschrieben. −${WRONG_PENALTY} € – lies genau!`;
+    return;
+  }
+  document.querySelectorAll('.fw.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  $('feedback').textContent = '';
+  $('fixBox').innerHTML = `<b>„${esc(w.w)}“ ist falsch. Schreib das Wort richtig:</b>
+    <div class="capsbtns"><input id="fixIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="font:inherit;font-size:1.3rem;padding:.45rem .6rem;border-radius:10px;border:2px solid #cbd5e0;flex:1;min-width:8rem">
+    <button class="big" id="fixOk">✔ Prüfen</button></div>`;
+  const inp = $('fixIn'); inp.value = w.w;
+  const go = () => {
+    const v = inp.value.trim();
+    if (v === w.fix){
+      w.found = true; fehl.left--;
+      const pay = w.tries ? Math.round(FEHLER_PAY / 2) : FEHLER_PAY;
+      save.money += pay; fehl.earned += pay; persist(); updateMoney(); stat('F', 'right');
+      beep(660,.08); setTimeout(() => beep(880,.1), 70);
+      $('feedback').style.color = '#5b7f62'; $('feedback').textContent = `Richtig: „${w.fix}“! +${pay} €`;
+      renderFehler();
+      if (!fehl.left) setTimeout(fehlerDone, 700);
+    } else {
+      w.tries = (w.tries || 0) + 1; fehl.perfect = false; stat('F', 'wrong');
+      penalty($('fixOk')); beep(200,.2,'sawtooth');
+      $('feedback').style.color = '#a65a52';
+      $('feedback').textContent = 'Noch nicht richtig. −' + WRONG_PENALTY + ' €' + (w.tries >= 2 ? ` Tipp: Das Wort beginnt mit „${w.fix.slice(0, 2)}“ und hat ${w.fix.length} Buchstaben.` : ' Versuch es nochmal!');
+    }
+  };
+  $('fixOk').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+function fehlerDone(){
+  stat('F', 'done');
+  let bonus = fehl.perfect ? 20 : 0; save.money += bonus;
+  taskDone(fehl.earned + bonus, addTime(TASK_TIME));
+}
+
+/* ================= Rechtschreibung: FRESCH-Strategien ================= */
+const STRATS = {
+  S:{ ic:'🎵', name:'Schwingen', tip:'Sprich das Wort langsam in Silben und schwing dabei mit.' },
+  V:{ ic:'↔️', name:'Verlängern', tip:'Verlängere das Wort – dann hörst du den Buchstaben am Ende.' },
+  A:{ ic:'🔁', name:'Ableiten', tip:'Suche ein verwandtes Wort mit a oder au.' },
+  M:{ ic:'🧠', name:'Merken', tip:'Das ist ein Merkwort – das muss man sich merken.' }
+};
+// [Wort mit _, richtige Lösung, falsche Lösung, Strategie, Erklärung]
+const FRESCH = [
+  ['Hun_','d','t','V','Hunde – man hört d'], ['Wal_','d','t','V','Wälder – man hört d'], ['Ber_','g','k','V','Berge – man hört g'],
+  ['Kor_','b','p','V','Körbe – man hört b'], ['gel_','b','p','V','gelbe – man hört b'], ['Zu_','g','k','V','Züge – man hört g'],
+  ['Kin_','d','t','V','Kinder – man hört d'], ['Bro_','t','d','V','Brote – man hört t'], ['Ta_','g','k','V','Tage – man hört g'],
+  ['B_me','äu','eu','A','Baum → Bäume'], ['H_ser','äu','eu','A','Haus → Häuser'], ['k_lter','ä','e','A','kalt → kälter'],
+  ['W_lder','ä','e','A','Wald → Wälder'], ['Gl_ser','ä','e','A','Glas → Gläser'], ['M_se','äu','eu','A','Maus → Mäuse'],
+  ['tr_men','äu','eu','A','Traum → träumen'], ['H_nde','ä','e','A','Hand → Hände'],
+  ['So_e','nn','n','S','Son-ne – zwei Silben, n am Ende und am Anfang'], ['Hi_el','mm','m','S','Him-mel – m am Ende und am Anfang der Silbe'],
+  ['Mu_er','tt','t','S','Mut-ter – t am Ende und am Anfang der Silbe'], ['Sch_kolade','o','u','S','Scho-ko-la-de – in jeder Silbe deutlich sprechen'],
+  ['Tom_te','a','e','S','To-ma-te – in jeder Silbe deutlich sprechen'], ['El_fant','e','i','S','E-le-fant – in jeder Silbe deutlich sprechen'],
+  ['_ogel','V','F','M','Vogel schreibt man mit V – ein Merkwort'], ['_ater','V','F','M','Vater schreibt man mit V – ein Merkwort'],
+  ['B_t','oo','o','M','Boot mit oo – ein Merkwort'], ['H_r','aa','a','M','Haar mit aa – ein Merkwort'],
+  ['M_r','ee','e','M','Meer mit ee – ein Merkwort'], ['Sta_','dt','tt','M','Stadt mit dt – ein Merkwort']
+];
+const FRESCH_ROUND = 8, FRESCH_PAY = 10;
+let fr = null;   // { tasks, i, step, earned, perfect }
+function startFresch(){
+  showScreen(null);
+  reverse = false; $('game').classList.remove('rev');
+  level = 'R'; curSi = -1;
+  $('game').classList.remove('capsmain', 'typing');
+  const seen = seenList('R');
+  let fresh = FRESCH.map((_, i) => i).filter(i => !seen.includes(i));
+  if (fresh.length < FRESCH_ROUND){ save.seen.R = []; fresh = FRESCH.map((_, i) => i); }
+  // möglichst alle vier Strategien in einer Runde
+  const by = k => shuffle(fresh.filter(i => FRESCH[i][3] === k));
+  let pickIdx = [...by('V').slice(0, 2), ...by('A').slice(0, 2), ...by('S').slice(0, 2), ...by('M').slice(0, 2)];
+  if (pickIdx.length < FRESCH_ROUND) pickIdx = pickIdx.concat(shuffle(fresh.filter(i => !pickIdx.includes(i))).slice(0, FRESCH_ROUND - pickIdx.length));
+  seenList('R').push(...pickIdx); persist();
+  fr = { tasks:shuffle(pickIdx).map(i => FRESCH[i]), i:0, earned:0, perfect:true };
+  $('lvlPill').textContent = '🧩 FRESCH';
+  applyTransSetting();
+  loadFresch();
+}
+function frWord(t, fill){
+  return esc(t[0]).replace('_', fill ? `<span class="gapfill">${esc(fill)}</span>` : '<span class="gap">?</span>');
+}
+function loadFresch(){
+  const t = fr.tasks[fr.i]; fr.step = 1; fr.tries = 0;
+  $('progPill').textContent = 'Wort ' + (fr.i + 1) + ' / ' + fr.tasks.length;
+  $('taskLabel').textContent = 'Schritt 1: Welche Strategie hilft dir bei diesem Wort?';
+  $('sentence').innerHTML = `<div class="frword">${frWord(t)}</div>`;
+  $('feedback').textContent = '';
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('capsmode'); f.classList.add('optgrid');
+  for (const k of ['S','V','A','M']){
+    const S = STRATS[k], b = document.createElement('button'); b.className = 'optbtn strat';
+    b.innerHTML = `<span style="font-size:1.6rem">${S.ic}</span><br>${S.name}<small>${S.tip}</small>`;
+    b.onclick = () => {
+      if (fr.step !== 1 || b.disabled) return;
+      if (k === t[3]){
+        b.classList.add('right'); const pay = fr.tries ? Math.round(FRESCH_PAY / 2) : FRESCH_PAY;
+        save.money += pay; fr.earned += pay; persist(); updateMoney(); flyCoin(b, '+' + pay + ' €'); stat('R', 'right');
+        beep(660,.08); setTimeout(() => beep(880,.1), 70);
+        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = `Richtig: ${S.ic} ${S.name}! ${t[4]}.`;
+        setTimeout(() => frStep2(t), 1100);
+      } else {
+        fr.tries++; fr.perfect = false; b.disabled = true; b.classList.add('wrongb'); penalty(b); beep(200,.2,'sawtooth'); stat('R', 'wrong');
+        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `${S.name} hilft hier nicht. −${WRONG_PENALTY} € – überleg noch einmal.`;
+      }
+    };
+    f.appendChild(b);
+  }
+}
+function frStep2(t){
+  if (!fr || level !== 'R') return;
+  fr.step = 2; fr.tries = 0;
+  $('taskLabel').textContent = 'Schritt 2: Welcher Buchstabe gehört in die Lücke?';
+  const f = $('fields'); f.innerHTML = '';
+  for (const o of shuffle([t[1], t[2]])){
+    const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
+    b.onclick = () => {
+      if (fr.step !== 2 || b.disabled) return;
+      if (o === t[1]){
+        fr.step = 3; b.classList.add('right');
+        const pay = fr.tries ? Math.round(FRESCH_PAY / 2) : FRESCH_PAY;
+        save.money += pay; fr.earned += pay; persist(); updateMoney(); flyCoin(b, '+' + pay + ' €'); stat('R', 'right');
+        $('sentence').innerHTML = `<div class="frword">${frWord(t, t[1])}</div>`;
+        beep(660,.08); setTimeout(() => beep(880,.1), 70);
+        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = 'Super!';
+        setTimeout(() => { if (!fr || level !== 'R') return; fr.i++; if (fr.i < fr.tasks.length) loadFresch(); else frDone(); }, 1100);
+      } else {
+        fr.tries++; fr.perfect = false; b.disabled = true; b.classList.add('wrongb'); penalty(b); beep(200,.2,'sawtooth'); stat('R', 'wrong');
+        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `Nein. −${WRONG_PENALTY} € – denk an die Strategie: ${t[4]}.`;
+      }
+    };
+    f.appendChild(b);
+  }
+}
+function frDone(){
+  stat('R', 'done');
+  const bonus = fr.perfect ? 20 : 0; save.money += bonus;
+  taskDone(fr.earned + bonus, addTime(TASK_TIME));
 }
 
 /* ================= Shop ================= */
@@ -2647,6 +3041,8 @@ document.querySelectorAll('[data-tags]').forEach(el => {
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startLevel(+b.dataset.level));
 $('prepStart').onclick = startPrep;
 $('capsStart').onclick = startCaps;
+$('fehlerStart').onclick = startFehler;
+$('freschStart').onclick = startFresch;
 $('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
   const mode = $('nextBtn').dataset.mode; $('nextBtn').dataset.mode = '';
@@ -2680,7 +3076,7 @@ function needTime(){
   toast('⏰ Keine Zeit mehr übrig. Für jede geschaffte Aufgabe beim Lernen bekommst du 1 Minute!');
   return false;
 }
-const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht' };
+const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht', F:'recht', R:'recht' };
 const CAT_NAME = { wort:'🔤 Wortarten', satz:'🧩 Satzglieder', recht:'✏️ Rechtschreibung' };
 let learnCat = null;
 function showLearn(cat){
@@ -2869,7 +3265,7 @@ async function openClass(){
   }
 }
 /* ================= Lehrkraft-Zugang ================= */
-const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein'],['K','Kategorien-Check']];
+const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein'],['F','Fehler finden'],['R','FRESCH'],['K','Kategorien-Check']];
 let teacherPass = null, teacherRows = [], teacherClass = '';
 try { teacherPass = sessionStorage.getItem('villa_teacher'); } catch(e){}
 function openTeacher(){
@@ -2996,7 +3392,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20d';
+const APP_VERSION = '2026-12-20e';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
