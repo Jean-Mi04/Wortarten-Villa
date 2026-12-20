@@ -22,7 +22,7 @@
     -webkit-touch-callout:none;overscroll-behavior:none}
   body{display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent}
   textarea,input,select{-webkit-user-select:text;user-select:text}
-  header{padding-top:max(.55rem, env(safe-area-inset-top))!important;padding-left:max(.9rem, env(safe-area-inset-left))!important;padding-right:max(.9rem, env(safe-area-inset-right))!important}
+  header{padding-top:calc(env(safe-area-inset-top) + .5rem)!important;padding-left:max(.9rem, env(safe-area-inset-left))!important;padding-right:max(.9rem, env(safe-area-inset-right))!important}
   main{-webkit-overflow-scrolling:touch;padding-bottom:max(1rem, env(safe-area-inset-bottom))}
   header{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
   header::-webkit-scrollbar{display:none}
@@ -52,6 +52,12 @@
 
   header{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:var(--ink);color:#fff;flex-wrap:wrap;position:sticky;top:0;z-index:30}
   html{background:var(--ink)}
+  html.lighttop{background:#e9e4da}
+  /* Unter der Statusleiste (Uhrzeit, Akku) darf nichts liegen – sonst verwischt iOS es. Feste, einfarbige Fläche: */
+  #safeTop{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--ink);z-index:1000;pointer-events:none}
+  html.lighttop #safeTop{background:#e9e4da}
+  .overlay{align-items:safe center!important}
+  .panel{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem)!important}
   header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap}
   .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:.3rem .8rem;font-weight:700;white-space:nowrap}
   #money{background:var(--gold);color:var(--ink);font-size:1.05rem}
@@ -242,7 +248,7 @@
   #loginOv:not(.pw) #loginClose{visibility:hidden}
   #timerPill{position:fixed;left:50%;top:max(.55rem, env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .overlay{position:fixed;inset:0;background:rgba(20,26,50,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:1rem}
-  .overlay{padding-top:max(1rem, env(safe-area-inset-top));padding-bottom:max(1rem, env(safe-area-inset-bottom))}
+  .overlay{padding-top:calc(env(safe-area-inset-top) + .8rem);padding-bottom:max(1rem, env(safe-area-inset-bottom))}
   .panel{background:var(--bg);border-radius:22px;padding:1.3rem 1.5rem;max-width:1100px;width:100%;max-height:96vh;overflow:auto;
     box-shadow:0 20px 50px rgba(0,0,0,.3)}
   .panel h2{margin:.1rem 0 .6rem}
@@ -384,6 +390,7 @@
 </style>
 </head>
 <body>
+<div id="safeTop"></div>
 <header>
   <h1>🏡<span class="t2"> <span class="lbl">Wortarten-</span>Villa</span></h1>
   <span class="pill" id="lvlPill">Stufe 1</span>
@@ -2045,7 +2052,7 @@ function openVilla(viewData){
   $('villaWrap').classList.toggle('single', !own);
   if (own) renderShop();
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
-  start3D(); selectPlace(null); updateFpBtn(); dockTimer();
+  start3D(); selectPlace(null); updateFpBtn(); dockTimer(); updateTop();
 }
 // kurz groß in der Mitte: „+30 €“
 function showGain(amount){
@@ -2053,7 +2060,7 @@ function showGain(amount){
   const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
   document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); dockTimer(); if (V && V.fp) setFp(false); stop3D(); if (V){ V.viewData = null; V.keys = {}; } }
+function closeVilla(){ $('villaOv').classList.add('hidden'); dockTimer(); updateTop(); if (V && V.fp) setFp(false); stop3D(); if (V){ V.viewData = null; V.keys = {}; } }
 
 function renderShop(){
   $('tabs').innerHTML = '';
@@ -3093,7 +3100,12 @@ $('nextBtn').onclick = () => {
 
 /* ================= App-Bildschirme ================= */
 const SCREENS = ['loginOv','homeOv','startOv','classOv','teacherOv'];
-function showScreen(id){ SCREENS.forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function showScreen(id){ SCREENS.forEach(x => $(x).classList.toggle('hidden', x !== id)); updateTop(); }
+// Farbe oben (Statusleiste) passend zum sichtbaren Bildschirm
+function updateTop(){
+  const light = SCREENS.some(x => !$(x).classList.contains('hidden')) || !$('villaOv').classList.contains('hidden');
+  document.documentElement.classList.toggle('lighttop', light);
+}
 function inGame(){ return SCREENS.every(x => $(x).classList.contains('hidden')) && $('villaOv').classList.contains('hidden'); }
 function goHome(){
   stopDesignTimer();
@@ -3431,7 +3443,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20f';
+const APP_VERSION = '2026-12-20g';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
