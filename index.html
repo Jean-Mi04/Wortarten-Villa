@@ -147,6 +147,29 @@
   @keyframes lose{30%{background:#a14c44;color:#fff;transform:scale(1.12)}}
   @keyframes fly{to{transform:translateY(-70px);opacity:0}}
 
+  /* App-Bildschirme */
+  .overlay.screen{background:linear-gradient(160deg,#e9e4da,#d9e1e4);z-index:45}
+  .shead{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.4rem}
+  .shead h2{margin:0}
+  .closeX{width:2.8rem;height:2.8rem;padding:0!important;font-size:1.35rem!important;line-height:1;flex-shrink:0}
+  #gameClose{width:2.4rem;height:2.4rem;padding:0;font-size:1.15rem;font-weight:800}
+  .apps{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:1rem 0}
+  .app{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:1.2rem .8rem 1rem;box-shadow:0 6px 0 var(--ink);
+    display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center}
+  .app:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+  .app .aic{font-size:3.4rem;line-height:1}
+  .app b{font-size:1.3rem}
+  .app small{opacity:.75;font-weight:600;min-height:1.2em}
+  .app.locked{opacity:.55}
+  .homeInfo{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .homeInfo .pill{background:#fff;border:2px solid #ddd5c4}
+  .homeFoot{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.6rem}
+  .homeFoot button, .loginFoot button{border:0;background:none;text-decoration:underline;opacity:.8;font-size:.95rem;padding:.4rem}
+  .loginFoot{text-align:center;margin-top:1rem;border-top:1px solid #d9d1c2;padding-top:.6rem}
+  #loginOv .panel, #homeOv .panel{max-width:760px}
+  #loginOv.pw .loginFoot{display:none}
+  #loginOv:not(.pw) #loginClose{visibility:hidden}
+  #timerPill{position:fixed;left:50%;top:max(.55rem, env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .overlay{position:fixed;inset:0;background:rgba(20,26,50,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:1rem}
   .panel{background:var(--bg);border-radius:22px;padding:1.3rem 1.5rem;max-width:1100px;width:100%;max-height:96vh;overflow:auto;
     box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -219,7 +242,7 @@
   #dpad [data-dir=right]{grid-column:3;grid-row:2}
   @media (pointer:coarse){ #dpad{grid-template-columns:repeat(3,3.1rem);grid-template-rows:repeat(2,3.1rem)} }
   #view3d .tip{left:10.5rem!important}
-  #timerPill{background:#e2ddd3;color:var(--ink);font-size:1.05rem}
+  #timerPill{background:#fff;color:var(--ink);font-size:1.05rem}
   #timerPill.warn{background:#a65a52;color:#fff;animation:pulse 1s infinite}
   #houseBtns button{border:2px solid var(--ink);background:rgba(255,255,255,.9);border-radius:10px;padding:.25rem .6rem;font-weight:800}
   #zoomBtns{position:absolute;right:.5rem;bottom:.5rem;display:flex;flex-direction:column;gap:.35rem}
@@ -279,9 +302,7 @@
   <span class="pill" id="money">💰 0 €</span>
   <button class="hbtn" id="transBtn" title="Übersetzung an/aus" aria-label="Übersetzung an oder aus">🌍 an</button>
   <select id="langSel" aria-label="Sprache für Übersetzung"></select>
-  <button class="hbtn" id="villaBtn" title="Meine Villa" aria-label="Meine Villa">🏠<span class="lbl"> Meine Villa</span></button>
-  <button class="hbtn" id="classBtn" title="Anmelden / Meine Klasse" aria-label="Anmelden / Meine Klasse">👥 Anmelden</button>
-  <button class="hbtn" id="menuBtn" title="Menü" aria-label="Menü">☰<span class="lbl"> Menü</span></button>
+  <button class="hbtn" id="gameClose" title="Schließen" aria-label="Schließen">✕</button>
 </header>
 
 <main id="game">
@@ -295,59 +316,85 @@
   <div id="feedback"></div>
 </main>
 
-<div class="overlay" id="startOv">
+<div class="overlay screen hidden" id="loginOv">
   <div class="panel">
-    <h2>🏡 Wortarten-Villa</h2>
-    <p>Ordne die Wörter der Sätze richtig zu. Für jede richtige Zuordnung bekommst du Geld. Nach jedem Satz kannst du deine eigene Villa bauen und einrichten!</p>
+    <div class="shead"><h2>🏡 Wortarten-Villa</h2><button class="closeX" id="loginClose" aria-label="Schließen">✕</button></div>
+    <div id="loginBody"></div>
+    <div class="loginFoot"><button id="teacherBtn">👩‍🏫 Lehrkraft-Zugang</button></div>
+  </div>
+</div>
+
+<div class="overlay screen hidden" id="homeOv">
+  <div class="panel">
+    <div class="shead"><h2 id="homeHello">Hallo!</h2></div>
+    <div class="homeInfo"><span class="pill" id="homeMoney">💰 0 €</span><span class="pill" id="homeTime">⏱ 5:00</span></div>
+    <div class="apps">
+      <button class="app" id="appLearn"><span class="aic">📚</span><b>Lernen</b><small>Geld verdienen</small></button>
+      <button class="app" id="appVilla"><span class="aic">🏡</span><b>Meine Villa</b><small id="appVillaSub"></small></button>
+      <button class="app" id="appVisit"><span class="aic">👥</span><b>Besuchen</b><small id="appVisitSub"></small></button>
+    </div>
+    <p class="hint" style="text-align:center;opacity:.75;margin:.2rem 0">Für jede geschaffte Aufgabe bekommst du 5 Minuten Zeit für Villa und Besuche.</p>
+    <div class="homeFoot"><button id="homePw">🔑 Passwort ändern</button><button id="homeLogout">Abmelden</button></div>
+  </div>
+</div>
+
+<div class="overlay screen hidden" id="startOv">
+  <div class="panel">
+    <div class="shead"><h2 id="learnTitle">📚 Lernen</h2><button class="closeX" id="learnClose" aria-label="Schließen">✕</button></div>
     <div class="row">
       <label class="opt"><input type="checkbox" id="transChk"> Übersetzung anzeigen</label>
       <select id="langSel2" style="font:inherit;padding:.3rem .6rem;border-radius:10px"></select>
     </div>
-    <div class="levels">
+    <div class="apps" id="learnCats">
+      <button class="app" data-cat="wort"><span class="aic">🔤</span><b>Wortarten</b><small>Nomen, Verb, Adjektiv … · Präpositionen</small></button>
+      <button class="app" data-cat="satz"><span class="aic">🧩</span><b>Satzglieder</b><small>Subjekt, Prädikat, Objekte, Adverbiale</small></button>
+      <button class="app" data-cat="recht"><span class="aic">✏️</span><b>Rechtschreibung</b><small>Groß- und Kleinschreibung</small></button>
+    </div>
+    <div class="levels hidden" id="cat-wort">
       <button class="lvl" data-level="1"><b>⭐ Stufe 1</b><div class="tags" data-tags="1"></div><p style="margin:.4rem 0 0">10 € pro Wort</p></button>
       <button class="lvl" data-level="2"><b>⭐⭐ Stufe 2</b><div class="tags" data-tags="2"></div><p style="margin:.4rem 0 0">15 € pro Wort</p></button>
       <button class="lvl" data-level="3"><b>⭐⭐⭐ Stufe 3</b><div class="tags" data-tags="3"></div><p style="margin:.4rem 0 0">20 € pro Wort</p></button>
+      <button class="lvl" id="prepStart" style="background:#eef1f3"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#4f7f80">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
+    </div>
+    <div class="levels hidden" id="cat-satz">
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
       <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
     </div>
-    <h3 style="margin:.4rem 0 .2rem">✨ Extra-Übungen</h3>
-    <div class="levels">
-      <button class="lvl" id="prepStart" style="background:#eef1f3"><b>🧭 Präpositionen üben</b><div class="tags"><span class="tag" style="background:#4f7f80">auf · unter · neben · mit · für …</span></div><p style="margin:.4rem 0 0">Bilder &amp; Lückensätze · 15 € pro Aufgabe</p></button>
+    <div class="levels hidden" id="cat-recht">
       <button class="lvl" id="capsStart" style="background:#f1eef4"><b>🔠 Groß- und Kleinschreibung</b><div class="tags"><span class="tag" style="background:#7a6a96">TEXT IN GROSSBUCHSTABEN → richtig abtippen</span></div><p style="margin:.4rem 0 0">5 € pro richtigem Wort</p></button>
     </div>
-    <p style="font-size:.85rem;opacity:.7"><button id="teacherBtn" style="border:0;background:none;text-decoration:underline;opacity:.8;margin-right:.6rem">👩‍🏫 Lehrkraft</button> Dein Geld und deine Villa werden auf diesem Gerät gespeichert. <button id="resetBtn" style="border:0;background:none;text-decoration:underline;opacity:.8">Alles zurücksetzen</button></p>
   </div>
 </div>
 
-<div class="overlay hidden" id="teacherOv">
+<div class="overlay screen hidden" id="teacherOv">
   <div class="panel" style="max-width:1300px">
     <div class="row" style="justify-content:space-between">
       <h2>👩‍🏫 Lehrkraft-Übersicht</h2>
-      <button class="closeX" id="teacherClose">✕ Schließen</button>
+      <button class="closeX" id="teacherClose" aria-label="Schließen">✕</button>
     </div>
     <div id="teacherBody"></div>
   </div>
 </div>
 
-<div class="overlay hidden" id="classOv">
+<div class="overlay screen hidden" id="classOv">
   <div class="panel" style="max-width:900px">
     <div class="row" style="justify-content:space-between">
-      <h2>👥 Meine Klasse</h2>
-      <button class="big" id="classClose" style="font-size:1rem;padding:.4rem .9rem">Schließen</button>
+      <h2>👥 Besuchen</h2>
+      <button class="closeX" id="classClose" aria-label="Schließen">✕</button>
     </div>
     <div id="classBody"></div>
   </div>
 </div>
 
+<span class="pill hidden" id="timerPill" title="Zeit für Villa und Besuche">⏱ 5:00</span>
 <div class="overlay hidden" id="villaOv">
   <div class="panel">
     <div class="row phead" style="justify-content:space-between">
       <h2 id="villaTitle">Satz geschafft! 🎉</h2>
       <div class="row" style="gap:.5rem">
-        <span class="pill hidden" id="timerPill" title="Zeit zum Gestalten">⏱ 5:00</span>
         <span class="pill" id="money2" style="background:var(--gold);font-size:1.1rem">💰 0 €</span>
         <span id="tNav" class="hidden"><button id="tPrev" class="navB" aria-label="Vorherige Villa">◀</button><span id="tPos" class="hint"></span><button id="tNext" class="navB" aria-label="Nächste Villa">▶</button></span>
-        <button id="villaClose" class="closeX">✕ Schließen</button>
+        <button id="villaClose" class="closeX" aria-label="Schließen">✕</button>
       </div>
     </div>
     <p id="villaSub" style="margin-top:0"></p>
@@ -900,6 +947,7 @@ function sameFamily(a, b){
 }
 function startLevel(l){
   level = l;
+  showScreen(null);
   refillOrder(); streak = {}; totalRight = {};
   $('startOv').classList.add('hidden');
   buildFields(); loadSentence();
@@ -1108,12 +1156,10 @@ function beep(f, d, type='sine', v=.08){
 function sentenceDone(){
   let bonus = 0;
   stat(level, 'done');
-  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
+  const hadTime = designLeft();
+  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
-  $('villaTitle').textContent = 'Satz geschafft! 🎉';
-  $('villaSub').textContent = ''; showGain(earnedThisSentence + bonus);
-  $('nextBtn').textContent = 'Weiter zum nächsten Satz ➜'; $('nextBtn').dataset.mode = '';
-  openVilla();
+  taskDone(earnedThisSentence + bonus, hadTime);
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
@@ -1193,6 +1239,7 @@ function prepScene(sc){
 }
 
 function startPrep(){
+  showScreen(null);
   level = 'P'; curSi = -1;
   const pickFresh = (list, key, n, store) => {
     const seen = seenList(store);
@@ -1262,12 +1309,10 @@ function answerPrep(t, o, b){
 function prepDone(){
   let bonus = 0;
   stat('P', 'done');
-  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
+  const hadTime = designLeft();
+  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
-  $('villaTitle').textContent = 'Runde geschafft! 🎉';
-  $('villaSub').textContent = ''; showGain(prep.earned + bonus);
-  $('nextBtn').textContent = 'Nächste Runde ➜'; $('nextBtn').dataset.mode = '';
-  openVilla();
+  taskDone(prep.earned + bonus, hadTime);
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
@@ -1287,6 +1332,7 @@ let capsT = null;   // { text, words, paid, checks, earned }
 
 const toCaps = t => t.replace(/[a-zäöü]/g, c => c.toUpperCase());   // ß bleibt ß
 function startCaps(){
+  showScreen(null);
   level = 'T'; curSi = -1;
   const seen = seenList('T');
   let fresh = CAPS_TEXTS.map((_, i) => i).filter(i => !seen.includes(i));
@@ -1316,7 +1362,7 @@ function startCaps(){
   const ci = $('capsInput');
   ci.onfocus = () => { $('game').classList.add('typing'); setTimeout(() => ci.scrollIntoView({ block:'center', behavior:'smooth' }), 350); };
   ci.onblur = () => setTimeout(() => { if (document.activeElement !== ci) $('game').classList.remove('typing'); }, 400);   // erst nach dem Tipp auf „Prüfen“ umbauen
-  setTimeout(() => $('capsInput').focus(), 50);
+  setTimeout(() => { const f = $('capsInput'); if (f) f.focus(); }, 50);
 }
 
 // Wörter zuordnen (auch wenn ein Wort fehlt oder zu viel ist) – Vergleich ohne Groß/klein
@@ -1370,12 +1416,23 @@ function checkCaps(){
 function capsDone(){
   let bonus = 0;
   stat('T', 'done');
-  save.designLeft = DESIGN_TIME;   // neue Gestaltungszeit nach jeder geschafften Aufgabe
+  const hadTime = designLeft();
+  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
-  $('villaTitle').textContent = 'Text geschafft! 🎉';
-  $('villaSub').textContent = ''; showGain(capsT.earned + bonus);
-  $('nextBtn').textContent = 'Nächster Text ➜'; $('nextBtn').dataset.mode = '';
-  openVilla();
+  taskDone(capsT.earned + bonus, hadTime);
+}
+
+// nach einer geschafften Aufgabe: Geld zeigen, Zeit gutschreiben, nach kurzer Pause die nächste Aufgabe
+function taskDone(amount, hadTime){
+  persist(); updateMoney(); showGain(amount);
+  if (hadTime < DESIGN_TIME - 5) setTimeout(() => toast('⏱ Du hast wieder ' + DESIGN_TIME / 60 + ' Minuten für Villa und Besuche!'), 900);
+  const lv = level;
+  setTimeout(() => { if (level === lv && inGame()) nextTask(); }, 1500);
+}
+function nextTask(){
+  if (level === 'P') startPrep();
+  else if (level === 'T') startCaps();
+  else { sIdx++; loadSentence(); }
 }
 
 /* ================= Shop ================= */
@@ -1395,8 +1452,8 @@ function startDesignTimer(){
     pill.classList.toggle('warn', left <= 30);
     if (left <= 0){
       clearInterval(designTick); persist();
-      toast('⏰ Die Zeit zum Gestalten ist um – weiter geht’s mit Lernen!');
-      $('nextBtn').onclick();   // Villa schließen und weiterlernen
+      toast('⏰ Die Zeit ist um – weiter geht’s mit Lernen!');
+      goHome();
     }
   };
   tick(); designTick = setInterval(tick, 250);
@@ -1404,11 +1461,6 @@ function startDesignTimer(){
 function stopDesignTimer(){ clearInterval(designTick); $('timerPill').classList.add('hidden'); persist(); }
 function openVilla(viewData){
   const own = !viewData;
-  if (own && designLeft() <= 0){
-    toast('⏰ Deine Gestaltungszeit ist aufgebraucht. Löse erst eine Aufgabe – dann hast du wieder ' + DESIGN_TIME / 60 + ' Minuten!');
-    if ($('nextBtn').dataset.mode !== 'view') $('nextBtn').onclick();   // nach einer Aufgabe direkt weiter
-    return;
-  }
   updateMoney(); $('villaOv').classList.remove('hidden');
   $('shopCol').classList.toggle('hidden', !own); $('money2').classList.toggle('hidden', !own);
   $('villaWrap').classList.toggle('single', !own);
@@ -1416,7 +1468,6 @@ function openVilla(viewData){
   if (init3D()){ V.viewData = viewData || null; V.tx = 0; V.tz = 3; V.goal = null; }
   start3D(); selectPlace(null); updateFpBtn();
   if (!save.tipSeen){ save.tipSeen = true; persist(); setTimeout(() => $('tip3d').classList.add('hidden'), 9000); }
-  if (own) startDesignTimer(); else $('timerPill').classList.add('hidden');
 }
 // kurz groß in der Mitte: „+30 €“
 function showGain(amount){
@@ -1424,7 +1475,7 @@ function showGain(amount){
   const g = document.createElement('div'); g.className = 'gain'; g.textContent = '+' + amount + ' €';
   document.body.appendChild(g); setTimeout(() => g.remove(), 1700);
 }
-function closeVilla(){ $('villaOv').classList.add('hidden'); if (V && V.fp) setFp(false); stop3D(); stopDesignTimer(); if (V){ V.viewData = null; V.keys = {}; } }
+function closeVilla(){ $('villaOv').classList.add('hidden'); if (V && V.fp) setFp(false); stop3D(); if (V){ V.viewData = null; V.keys = {}; } }
 
 function renderShop(){
   $('tabs').innerHTML = '';
@@ -2445,30 +2496,81 @@ $('prepStart').onclick = startPrep;
 $('capsStart').onclick = startCaps;
 $('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
+  const mode = $('nextBtn').dataset.mode; $('nextBtn').dataset.mode = '';
   closeVilla();
-  if ($('nextBtn').dataset.mode === 'teacher'){ $('nextBtn').dataset.mode = ''; $('tNav').classList.add('hidden'); $('teacherOv').classList.remove('hidden'); return; }
-  if ($('nextBtn').dataset.mode === 'other'){ $('nextBtn').dataset.mode = ''; openClass(); return; }
-  if ($('nextBtn').dataset.mode === 'view'){ $('nextBtn').dataset.mode = ''; return; }
-  if (level === 'P'){ startPrep(); return; }
-  if (level === 'T'){ startCaps(); return; }
-  sIdx++; loadSentence();
+  if (mode === 'teacher'){ $('tNav').classList.add('hidden'); showScreen('teacherOv'); return; }
+  if (mode === 'other'){ openClass(); return; }
+  goHome();
 };
-$('villaBtn').onclick = () => {
+
+/* ================= App-Bildschirme ================= */
+const SCREENS = ['loginOv','homeOv','startOv','classOv','teacherOv'];
+function showScreen(id){ SCREENS.forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function inGame(){ return SCREENS.every(x => $(x).classList.contains('hidden')) && $('villaOv').classList.contains('hidden'); }
+function goHome(){
+  stopDesignTimer();
+  if (!$('villaOv').classList.contains('hidden')){ $('nextBtn').dataset.mode = ''; closeVilla(); }
+  if (!save.profile){ showScreen('loginOv'); $('loginOv').classList.remove('pw'); showLogin(); return; }
+  showScreen('homeOv'); renderHome();
+}
+function renderHome(){
+  $('homeHello').textContent = 'Hallo, ' + save.profile.name + '! 👋';
+  $('homeMoney').textContent = '💰 ' + save.money + ' €';
+  const t = designLeft(), has = t > 0;
+  $('homeTime').textContent = '⏱ ' + fmtTime(t) + ' Zeit für Villa & Besuche';
+  $('appVillaSub').textContent = has ? 'Bauen & einrichten' : '🔒 Erst eine Aufgabe lösen';
+  $('appVisitSub').textContent = has ? 'Villen der Klasse ansehen' : '🔒 Erst eine Aufgabe lösen';
+  $('appVilla').classList.toggle('locked', !has); $('appVisit').classList.toggle('locked', !has);
+}
+function needTime(){
+  if (designLeft() > 0) return true;
+  toast('⏰ Deine Zeit ist aufgebraucht. Löse erst eine Aufgabe beim Lernen – dann hast du wieder ' + DESIGN_TIME / 60 + ' Minuten!');
+  return false;
+}
+const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht' };
+const CAT_NAME = { wort:'🔤 Wortarten', satz:'🧩 Satzglieder', recht:'✏️ Rechtschreibung' };
+let learnCat = null;
+function showLearn(cat){
+  learnCat = cat || null;
+  showScreen('startOv');
+  $('learnCats').classList.toggle('hidden', !!learnCat);
+  ['wort','satz','recht'].forEach(c => $('cat-' + c).classList.toggle('hidden', c !== learnCat));
+  $('learnTitle').textContent = learnCat ? CAT_NAME[learnCat] : '📚 Lernen';
+}
+document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => showLearn(b.dataset.cat));
+$('learnClose').onclick = () => learnCat ? showLearn(null) : goHome();
+$('gameClose').onclick = () => showLearn(CAT_OF[level] || null);
+$('appLearn').onclick = () => showLearn(null);
+$('appVilla').onclick = () => {
+  if (!needTime()) return;
+  showScreen(null);
   $('villaTitle').textContent = 'Meine Villa 🏡';
-  $('villaSub').textContent = 'Hier kannst du dein Geld ausgeben. Ziehe am Bild, um die Villa zu drehen.';
-  $('nextBtn').textContent = 'Zurück zum Satz ➜'; $('nextBtn').dataset.mode = 'view';
-  openVilla();
+  $('villaSub').textContent = '';
+  $('nextBtn').dataset.mode = 'view';
+  startDesignTimer(); openVilla();
 };
-$('menuBtn').onclick = () => $('startOv').classList.remove('hidden');
+$('appVisit').onclick = () => { if (!needTime()) return; startDesignTimer(); openClass(); };
+$('homeLogout').onclick = async () => {
+  if (!confirm('Wirklich abmelden? Zum Anmelden brauchst du dann wieder deinen Code und dein Passwort.')) return;
+  clearTimeout(syncTimer); await uploadVilla();
+  delete save.profile; freshVilla(); _persist(); updateMoney();
+  showScreen('loginOv'); $('loginOv').classList.remove('pw'); showLogin('Du bist abgemeldet.');
+};
+$('homePw').onclick = () => {
+  showScreen('loginOv'); $('loginOv').classList.add('pw');
+  passForm('🔑 Passwort ändern', 'Gib dein altes und dein neues Passwort ein.', true, async (old, pass) => {
+    const { data, error } = await cloud().rpc('villa_set_password', { p_code:save.profile.code, p_old:old, p_new:pass });
+    if (error) throw error;
+    if (!data) throw new Error('Das alte Passwort stimmt nicht.');
+    save.profile.pass = pass; _persist(); toast('🔑 Dein Passwort wurde geändert.'); goHome();
+  }, goHome);
+};
+$('loginClose').onclick = goHome;
 $('rotBtn').onclick = rotateSel;
 $('resetPosBtn').onclick = () => { $('moreMenu').classList.add('hidden'); resetSel(); };
 $('sellBtn').onclick = () => { $('moreMenu').classList.add('hidden'); sellSel(); };
 $('moreBtn').onclick = () => $('moreMenu').classList.toggle('hidden');
 $('donePlace').onclick = () => selectPlace(null);
-$('resetBtn').onclick = () => {
-  if (!confirm('Wirklich alles löschen? Geld und Villa sind dann weg.')) return;
-  save = { money:0, owned:{}, inst:[], nextUid:1, wall:WALLS[0], roof:ROOFS[0], door:DOORS[0], lang:save.lang, showTrans:save.showTrans, profile:save.profile }; persist(); updateMoney();
-};
 /* ================= Klasse: Villen teilen (Supabase, mit Anmelde-Codes) ================= */
 let sb = null, syncTimer = null;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -2499,11 +2601,10 @@ function applyServerVilla(money, d){
   save.wall2 = d.wall2; save.roof2 = d.roof2; save.door2 = d.door2;
 }
 function freshVilla(){ save.seen = {}; save.stats = {}; save.money = 0; save.owned = {}; save.inst = []; save.nextUid = 1; save.wall = WALLS[0]; save.roof = ROOFS[0]; save.door = DOORS[0]; }
-function updateLoginLabel(){ $('classBtn').innerHTML = save.profile ? '👤 ' + esc(save.profile.name) : '👥<span class="lbl"> Anmelden</span>'; }
+function updateLoginLabel(){}
 
 function showLogin(msg){
-  $('classBody').innerHTML = `<p>Melde dich mit deinem <b>Code</b> an (z. B. <b>Affe1</b>). Den bekommst du von deiner Lehrkraft.
-    Dann wird deine Villa gespeichert, du kannst auf jedem Gerät weiterspielen und die Villen deiner Klasse besuchen.</p>
+  $('loginBody').innerHTML = `<p>Melde dich mit deinem <b>Code</b> an (z. B. <b>Affe1</b>). Den bekommst du von deiner Lehrkraft.</p>
     <div class="cform">
       <label>Code<br><input id="pCode" maxlength="20" autocomplete="username" autocapitalize="characters" placeholder="z. B. Affe1" style="font-size:1.3rem"></label>
       <label>Passwort <small>(beim ersten Mal: Startpasswort vom Kärtchen)</small><br><input id="pPass" type="password" maxlength="40" autocomplete="current-password" style="font-size:1.3rem"></label>
@@ -2526,11 +2627,11 @@ function showLogin(msg){
   };
   $('pJoin').onclick = go;
   $('pPass').onkeydown = $('pCode').onkeydown = e => { if (e.key === 'Enter') go(); };
-  setTimeout(() => $('pCode').focus(), 50);
+  setTimeout(() => { const f = $('pCode'); if (f) f.focus(); }, 50);
 }
 
 function passForm(title, intro, needOld, onOk, onCancel){
-  $('classBody').innerHTML = `<h3 style="margin-top:0">${title}</h3><p>${intro}</p>
+  $('loginBody').innerHTML = `<h3 style="margin-top:0">${title}</h3><p>${intro}</p>
     <div class="cform">
       ${needOld ? '<label>Altes Passwort<br><input id="pOld" type="password" maxlength="40" style="font-size:1.2rem"></label>' : ''}
       <label>Neues Passwort <small>(mindestens 4 Zeichen)</small><br><input id="pNew1" type="password" maxlength="40" autocomplete="new-password" style="font-size:1.2rem"></label>
@@ -2547,7 +2648,7 @@ function passForm(title, intro, needOld, onOk, onCancel){
     $('pErr').textContent = 'Speichere …';
     try { await onOk(old, a); } catch(e){ $('pErr').textContent = e.message; }
   };
-  setTimeout(() => $(needOld ? 'pOld' : 'pNew1').focus(), 50);
+  setTimeout(() => { const f = $(needOld ? 'pOld' : 'pNew1'); if (f) f.focus(); }, 50);
 }
 
 function showSetPassword(code, row, startPass){
@@ -2569,35 +2670,20 @@ async function finishLogin(code, pass, row){
   }
   save.profile = { code, pass, name:row.name, cls:row.class_code };
   _persist(); await uploadVilla();
-  updateMoney(); updateLoginLabel(); openClass();
+  updateMoney(); $('loginOv').classList.remove('pw'); goHome();
 }
 
 async function openClass(){
-  $('classOv').classList.remove('hidden');
+  showScreen('classOv');
   const body = $('classBody');
   if (!cloudOn()){
     body.innerHTML = `<div class="msg">Die Klassen-Funktion ist noch nicht eingerichtet.</div>`;
     return;
   }
-  if (!save.profile){ showLogin(); return; }
-  body.innerHTML = `<p>Angemeldet als <b>${esc(save.profile.name)}</b> (Klasse ${esc(save.profile.cls)}).
-    <button id="pRefresh" style="margin-left:.4rem">🔄 Aktualisieren</button>
-    <button id="pLogout" style="margin-left:.2rem">Abmelden</button>
-    <button id="pChangePw" style="margin-left:.2rem">🔑 Passwort ändern</button></p>
-
-    <p class="hint" style="font-size:.85rem;opacity:.7">Auf einem geteilten iPad bitte nach dem Spielen abmelden.</p>
+  if (!save.profile){ goHome(); return; }
+  body.innerHTML = `<p>Villen deiner Klasse · <button id="pRefresh">🔄 Aktualisieren</button></p>
     <div id="vList">Lade Villen …</div>`;
   $('pRefresh').onclick = openClass;
-  $('pChangePw').onclick = () => passForm('🔑 Passwort ändern', 'Gib dein altes und dein neues Passwort ein.', true, async (old, pass) => {
-    const { data, error } = await cloud().rpc('villa_set_password', { p_code:save.profile.code, p_old:old, p_new:pass });
-    if (error) throw error;
-    if (!data) throw new Error('Das alte Passwort stimmt nicht.');
-    save.profile.pass = pass; _persist(); openClass();
-  }, openClass);
-  $('pLogout').onclick = async () => {
-    clearTimeout(syncTimer); await uploadVilla();
-    delete save.profile; freshVilla(); _persist(); updateMoney(); updateLoginLabel(); showLogin('Du bist abgemeldet.');
-  };
   try {
     await uploadVilla();
     const { data, error } = await cloud().rpc('villa_list', { p_code:save.profile.code, p_pass:save.profile.pass });
@@ -2617,10 +2703,10 @@ async function openClass(){
           if (!pay(VISIT_PRICE, vb)) return;
           persist(); updateMoney(); beep(500,.08);
         }
-        $('classOv').classList.add('hidden');
+        showScreen(null);
         $('villaTitle').textContent = 'Villa von ' + v.name + ' 🏡';
-        $('villaSub').textContent = 'Ziehe am Bild, um die Villa zu drehen.';
-        $('nextBtn').textContent = 'Zurück zur Klasse ➜'; $('nextBtn').dataset.mode = 'other';
+        $('villaSub').textContent = '';
+        $('nextBtn').dataset.mode = 'other';
         openVilla(Object.assign({ owned:{}, inst:[] }, d));
       };
       list.firstChild.appendChild(card);
@@ -2629,14 +2715,12 @@ async function openClass(){
     $('vList').innerHTML = `<div class="msg">Verbindung klappt nicht: ${esc(e.message)}</div>`;
   }
 }
-$('classBtn').onclick = openClass;
 /* ================= Lehrkraft-Zugang ================= */
 const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein']];
 let teacherPass = null, teacherRows = [], teacherClass = '';
 try { teacherPass = sessionStorage.getItem('villa_teacher'); } catch(e){}
 function openTeacher(){
-  $('startOv').classList.add('hidden');
-  $('teacherOv').classList.remove('hidden');
+  showScreen('teacherOv');
   if (!cloudOn()){ $('teacherBody').innerHTML = '<div class="msg">Die Online-Funktion ist nicht eingerichtet.</div>'; return; }
   if (!teacherPass) return teacherLogin();
   loadTeacher();
@@ -2657,7 +2741,7 @@ function teacherLogin(msg){
     } catch(e){ $('tErr').textContent = 'Verbindung klappt nicht: ' + e.message; }
   };
   $('tGo').onclick = go; $('tPass').onkeydown = e => { if (e.key === 'Enter') go(); };
-  setTimeout(() => $('tPass').focus(), 50);
+  setTimeout(() => { const f = $('tPass'); if (f) f.focus(); }, 50);
 }
 async function loadTeacher(){
   $('teacherBody').innerHTML = 'Lade …';
@@ -2749,13 +2833,14 @@ function teacherStep(d){
 $('tPrev').onclick = () => teacherStep(-1);
 $('tNext').onclick = () => teacherStep(1);
 $('teacherBtn').onclick = openTeacher;
-$('teacherClose').onclick = () => $('teacherOv').classList.add('hidden');
+$('teacherClose').onclick = goHome;
 
-$('classClose').onclick = () => $('classOv').classList.add('hidden');
+$('classClose').onclick = goHome;
 if (save.profile && !save.profile.pass){ delete save.profile; _persist(); }   // alte Anmeldung ohne Passwort
 updateLoginLabel();
 
 updateMoney(); applyTransSetting();
+goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 </script>
 </body>
 </html>
