@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Villa">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#33384a">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -100,6 +100,44 @@
   @keyframes bad{20%,60%{transform:translateX(-8px);background:#f2e1de}40%,80%{transform:translateX(8px)}}
   @keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 0 6px rgba(200,164,92,.5)}}
 
+  @media (max-width:600px){
+    main{padding:.5rem;gap:.5rem}
+    header{gap:.35rem;padding-bottom:.4rem}
+    header .pill{font-size:.85rem}
+    #sentenceCard{padding:.5rem .7rem;border-radius:14px;top:-.5rem}
+    .label{font-size:.72rem;margin-bottom:.25rem}
+    #sentence{gap:.35rem;min-height:2.4rem}
+    .chip{font-size:1.1rem;padding:.2rem .5rem;border-width:2px;border-radius:10px;box-shadow:0 3px 0 var(--ink)}
+    .punct{font-size:1.1rem;margin-left:-.25rem}
+    #transBar{font-size:.95rem;padding:.3rem .6rem;min-height:2.2rem}
+    #transBar .hint{font-size:.8rem}
+    #fields{gap:.35rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .field{padding:.3rem .45rem .7rem;min-height:3.6rem;border-radius:10px;border-width:2px!important}
+    .field h3{font-size:.82rem;line-height:1.15}
+    .field h3 small{font-size:.6rem}
+    .field .ficon{font-size:.95rem;display:inline;margin:0 .2rem 0 0;float:left}
+    .field .expl{margin:.2rem 0}
+    .field .expl > div{font-size:.64rem;line-height:1.25}
+    .field .got span{font-size:.72rem}
+    .field .stars{font-size:.65rem;bottom:.15rem;right:.4rem}
+    #feedback{font-size:.85rem;min-height:1.2rem}
+    .quizq{font-size:1.05rem!important;padding:.6rem .8rem!important}
+    header h1{display:none}
+    header select{max-width:5.2rem;padding:.3rem .4rem!important}
+    header .hbtn, header select{min-height:2.3rem!important}
+    #sentTrans{font-size:.85rem!important;margin-top:.35rem!important;padding:.3rem .5rem!important;gap:.3rem!important}
+    #sentTrans .stt{font-size:.95rem!important}
+    #sentTrans .stl{font-size:.7rem!important}
+    #sentTrans .speak, .speak{padding:.2rem .6rem!important;min-height:0!important;font-size:.78rem!important}
+    .field details summary{font-size:.62rem!important;padding:.05rem .35rem!important}
+    .field .xtr{font-size:.66rem!important}
+  }
+  #gameClose{position:sticky;right:0;box-shadow:-8px 0 10px var(--ink)}
+  .quizq{font-size:1.4rem;font-weight:700;line-height:1.35;background:#f4efe2;border:2px dashed #c8a45c;border-radius:14px;padding:.9rem 1.1rem;width:100%}
+  .catbtn{font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem .5rem;border-radius:14px;border:3px solid;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .catbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .catbtn.wrongb{opacity:.45;box-shadow:none}
+  .catbtn.right{color:#fff}
   #fields.optgrid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .optbtn{font:inherit;font-size:1.8rem;font-weight:800;padding:.9rem .5rem;border-radius:18px;border:3px solid var(--ink);background:#fff;
     box-shadow:0 5px 0 var(--ink);color:var(--ink)}
@@ -335,7 +373,7 @@
       <button class="app" id="appVilla"><span class="aic">🏡</span><b>Meine Villa</b><small id="appVillaSub"></small></button>
       <button class="app" id="appVisit"><span class="aic">👥</span><b>Besuchen</b><small id="appVisitSub"></small></button>
     </div>
-    <p class="hint" style="text-align:center;opacity:.75;margin:.2rem 0">Für jede geschaffte Aufgabe bekommst du 5 Minuten Zeit für Villa und Besuche.</p>
+    <p class="hint" style="text-align:center;opacity:.75;margin:.2rem 0">Für jede geschaffte Aufgabe bekommst du 1 Minute Zeit für Villa und Besuche (du kannst bis zu 10 Minuten sammeln).</p>
     <div class="homeFoot"><button id="homePw">🔑 Passwort ändern</button><button id="homeLogout">Abmelden</button></div>
   </div>
 </div>
@@ -829,7 +867,11 @@ const MOVABLE = new Set(['tree','palms','pool','fountain','veggies','pond','shed
   'bouncy','treehouse','windmill','statue','lighthouse','yacht','ufo','jet','rocket']);
 const DOORS = ['#6e4a30','#a65a52','#4a6d8c','#5b7f62','#2e3440','#efece6','#c8a45c'];
 const COLOR_PRICE = 20;
-const DESIGN_TIME = 300;   // Sekunden Gestaltungszeit nach jeder gelösten Aufgabe (5 Minuten)
+const DESIGN_TIME = 300;   // (alt, nur noch für Texte)
+const TASK_TIME = 60;      // so viele Sekunden Zeit für Villa & Besuche gibt es pro geschaffter Aufgabe
+const MAX_TIME = 600;      // höchstens so viel Zeit kann man ansammeln (10 Minuten)
+const QUIZ_EVERY = 10;     // nach so vielen Sätzen kommt ein Kategorien-Check
+const QUIZ_PAY = 10;       // Geld pro richtig zugeordneter Erklärung
 const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
 const CUSTOM_PRICE = 10;   // Farbe eines Objekts ändern
 const PATTERN_PRICE = 15, FINISH_PRICE = 10;
@@ -948,7 +990,7 @@ function sameFamily(a, b){
   return key(a) === key(b);
 }
 function startLevel(l){
-  level = l;
+  level = l; quiz = null; quizCounter = 0; quizShownAt = 0;
   showScreen(null);
   refillOrder(); streak = {}; totalRight = {};
   $('startOv').classList.add('hidden');
@@ -965,7 +1007,7 @@ function buildFields(){
     d.innerHTML = (T.icon ? `<div class="ficon" aria-hidden="true">${T.icon}</div>` : '') +
                   `<h3 style="color:${T.color}"><span>${T.name}</span> <small>${T.alt}</small></h3>
                    <div class="expl"><div>${T.info}<details class="xtrd hidden"><summary></summary><div class="xtr"></div></details></div></div><div class="got"></div><div class="stars"></div>`;
-    d.addEventListener('click', e => { if (e.target.closest('details')) return; if (selected && !selected.done && !selected.other) tryPlace(selected, d); });
+    d.addEventListener('click', e => { if (e.target.closest('details')) return; if (selected && !selected.done && !selected.other) tryPlace(selected, d); else catSound(t); });
     f.appendChild(d);
   }
   updateFieldTrans();
@@ -998,7 +1040,8 @@ function loadSentence(){
       items.push({ word:t.word, type:t.wtype, wtype:t.wtype, tr:t.tr, tries:0, done:false, other: !LEVELS[level].includes(t.wtype) });
     }
   }
-  earnedThisSentence = 0; perfect = true; selected = null;
+  earnedThisSentence = 0; perfect = true; selected = null; quiz = null;
+  if (!$('fields').querySelector('.field')) buildFields();
   $('lvlPill').textContent = level === 4 ? 'Stufe 4 · Satzglieder' : level === 5 ? 'Stufe 5 · Adverbiale' : 'Stufe ' + level;
   $('progPill').textContent = 'Satz ' + seenList(level).length + ' / ' + levelPool(level).length;
   $('feedback').textContent = '';
@@ -1098,7 +1141,7 @@ function tryPlace(it, field){
     totalRight[t] = (totalRight[t]||0) + 1;
     $('feedback').style.color = '#5b7f62';
     $('feedback').textContent = pick(['Super!','Richtig!','Klasse!','Genau!','Prima!']) + ` „${it.word}“ ist ${T.is}.`;
-    beep(660,.08); setTimeout(()=>beep(880,.1),70);
+    catSound(t);
     updateMoney(); updateExplanations();
     if (items.every(k => k.punct || k.done || k.other)) ((si, lv) => setTimeout(() => { if (curSi === si && level === lv) sentenceDone(); }, 900))(curSi, level);
   } else {
@@ -1155,13 +1198,22 @@ function beep(f, d, type='sine', v=.08){
     o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch(e){}
 }
 
+// jede Kategorie hat ihre eigene kleine Melodie – so kann man sie sich auch mit dem Ohr merken
+const CAT_SOUNDS = {
+  N:[523,659,784], V:[392,523,392,523], A:[784,988,1175], ART:[440,523], PRO:[587,494,587], PRAE:[349,440,523,440], KONJ:[523,392,523],
+  S:[523,659,784], P:[392,523,392,523], AO:[784,988,1175], DO:[587,740,880], ADV:[440,349,440], ADVO:[349,440,523,698], ADVZ:[880,880,880], ADVA:[440,554,659,554] };
+const CAT_WAVE = { N:'triangle', V:'square', A:'sine', ART:'triangle', PRO:'sine', PRAE:'triangle', KONJ:'square',
+  S:'triangle', P:'square', AO:'sine', DO:'triangle', ADV:'sine', ADVO:'triangle', ADVZ:'square', ADVA:'sine' };
+function catSound(t){
+  const w = CAT_WAVE[t] || 'sine', v = w === 'square' ? .035 : .08;
+  (CAT_SOUNDS[t] || [660, 880]).forEach((f, i) => setTimeout(() => beep(f, .14, w, v), i * 95));
+}
+
 function sentenceDone(){
   let bonus = 0;
   stat(level, 'done');
-  const hadTime = designLeft();
-  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (perfect){ bonus = PAY[level]; save.money += bonus; persist(); }
-  taskDone(earnedThisSentence + bonus, hadTime);
+  quizCounter++; taskDone(earnedThisSentence + bonus, addTime(TASK_TIME));
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
@@ -1311,10 +1363,8 @@ function answerPrep(t, o, b){
 function prepDone(){
   let bonus = 0;
   stat('P', 'done');
-  const hadTime = designLeft();
-  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (prep.perfect){ bonus = PAY.P * 2; save.money += bonus; persist(); }
-  taskDone(prep.earned + bonus, hadTime);
+  taskDone(prep.earned + bonus, addTime(TASK_TIME));
   beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240);
 }
 
@@ -1418,29 +1468,87 @@ function checkCaps(){
 function capsDone(){
   let bonus = 0;
   stat('T', 'done');
-  const hadTime = designLeft();
-  save.designLeft = DESIGN_TIME;   // neue Zeit für Villa und Besuche nach jeder geschafften Aufgabe
   if (capsT.checks === 1){ bonus = 20; save.money += bonus; persist(); }
-  taskDone(capsT.earned + bonus, hadTime);
+  taskDone(capsT.earned + bonus, addTime(TASK_TIME * 2));
 }
 
 // nach einer geschafften Aufgabe: Geld zeigen, Zeit gutschreiben, nach kurzer Pause die nächste Aufgabe
-function taskDone(amount, hadTime){
+function addTime(sec){
+  const before = designLeft();
+  save.designLeft = Math.min(MAX_TIME, before + sec);
+  return save.designLeft - before;
+}
+function taskDone(amount, added){
   persist(); updateMoney(); showGain(amount);
-  if (hadTime < DESIGN_TIME - 5) setTimeout(() => toast('⏱ Du hast wieder ' + DESIGN_TIME / 60 + ' Minuten für Villa und Besuche!'), 900);
+  if (added > 0) setTimeout(() => toast('⏱ +' + Math.round(added / 60 * 10) / 10 + ' Min. für Villa & Besuche – du hast jetzt ' + fmtTime(designLeft())), 900);
   const lv = level;
   setTimeout(() => { if (level === lv && inGame()) nextTask(); }, 1500);
 }
 function nextTask(){
   if (level === 'P') startPrep();
   else if (level === 'T') startCaps();
+  else if (quizCounter && quizCounter % QUIZ_EVERY === 0 && quizShownAt !== quizCounter){ quizShownAt = quizCounter; startQuiz(); }
   else { sIdx++; loadSentence(); }
+}
+
+/* ---------- Kategorien-Check: Erklärung → richtige Kategorie ---------- */
+let quiz = null, quizCounter = 0, quizShownAt = 0;
+function maskInfo(t){
+  const T = TYPES[t], name = T.name.replace(/\u00AD/g, '');
+  const words = [name, name.split(' ')[0]].filter(w => w.length > 3);
+  let txt = T.info;
+  for (const w of words) txt = txt.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '___');
+  return txt;
+}
+function startQuiz(){
+  quiz = { types:shuffle(LEVELS[level]), i:0, earned:0 };
+  $('transBar').classList.add('hidden'); $('sentTrans').classList.add('hidden');
+  $('progPill').textContent = '🧠 Kategorien-Check';
+  $('feedback').textContent = '';
+  showQuizQ();
+}
+function showQuizQ(){
+  const t = quiz.types[quiz.i];
+  $('taskLabel').textContent = '🧠 Kategorien-Check ' + (quiz.i + 1) + ' / ' + quiz.types.length + ': Welche Kategorie passt zu dieser Erklärung?';
+  $('sentence').innerHTML = '<div class="quizq"></div>'; $('sentence').firstChild.textContent = maskInfo(t);
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('capsmode'); f.classList.add('optgrid');
+  let tries = 0;
+  for (const o of LEVELS[level]){
+    const T = TYPES[o], b = document.createElement('button');
+    b.className = 'catbtn'; b.style.borderColor = T.color; b.style.color = T.color;
+    b.textContent = (T.icon ? T.icon + ' ' : '') + T.name.replace(/\u00AD/g, '');
+    b.onclick = () => {
+      if (b.disabled || quiz.lock) return;
+      if (o === t){
+        quiz.lock = true;
+        const pay = tries ? Math.round(QUIZ_PAY / 2) : QUIZ_PAY;
+        save.money += pay; quiz.earned += pay; persist(); updateMoney();
+        b.classList.add('right'); b.style.background = T.color; flyCoin(b, '+' + pay + ' €'); catSound(o);
+        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = 'Richtig! Das ist ' + T.is + '.';
+        setTimeout(() => { if (!quiz) return; quiz.lock = false; quiz.i++;
+          if (quiz.i < quiz.types.length){ $('feedback').textContent = ''; showQuizQ(); } else quizDone(); }, 900);
+      } else {
+        tries++; b.disabled = true; b.classList.add('wrongb'); penalty(b); beep(200,.2,'sawtooth');
+        $('feedback').style.color = '#a65a52'; $('feedback').textContent = 'Das ist ' + TYPES[o].isnt + '. −' + WRONG_PENALTY + ' € – lies die Erklärung noch einmal genau.';
+      }
+    };
+    f.appendChild(b);
+  }
+}
+function quizDone(){
+  const earned = quiz.earned; quiz = null;
+  stat('K', 'done');
+  persist(); updateMoney(); showGain(earned);
+  const added = addTime(TASK_TIME);
+  if (added > 0) setTimeout(() => toast('⏱ +1 Min. für Villa & Besuche – du hast jetzt ' + fmtTime(designLeft())), 900);
+  const lv = level;
+  setTimeout(() => { if (level === lv && inGame()){ buildFields(); sIdx++; loadSentence(); } }, 1500);
 }
 
 /* ================= Shop ================= */
 let designTick = 0;
 function fmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
-function designLeft(){ return save.designLeft == null ? DESIGN_TIME : save.designLeft; }
+function designLeft(){ return save.designLeft == null ? 0 : save.designLeft; }
 function startDesignTimer(){
   clearInterval(designTick);
   const pill = $('timerPill'); pill.classList.remove('hidden');
@@ -2526,7 +2634,7 @@ function renderHome(){
 }
 function needTime(){
   if (designLeft() > 0) return true;
-  toast('⏰ Deine Zeit ist aufgebraucht. Löse erst eine Aufgabe beim Lernen – dann hast du wieder ' + DESIGN_TIME / 60 + ' Minuten!');
+  toast('⏰ Keine Zeit mehr übrig. Für jede geschaffte Aufgabe beim Lernen bekommst du 1 Minute!');
   return false;
 }
 const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht' };
@@ -2718,7 +2826,7 @@ async function openClass(){
   }
 }
 /* ================= Lehrkraft-Zugang ================= */
-const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein']];
+const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein'],['K','Kategorien-Check']];
 let teacherPass = null, teacherRows = [], teacherClass = '';
 try { teacherPass = sessionStorage.getItem('villa_teacher'); } catch(e){}
 function openTeacher(){
@@ -2845,7 +2953,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20b';
+const APP_VERSION = '2026-12-20c';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
