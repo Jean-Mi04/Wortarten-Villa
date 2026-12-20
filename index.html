@@ -151,6 +151,14 @@
   .catghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) rotate(-3deg);color:#fff;font-weight:800;
     padding:.35rem .8rem;border-radius:12px;box-shadow:0 10px 20px rgba(0,0,0,.25)}
   @media (max-width:600px){ .fehltext{font-size:1.05rem;line-height:1.9} .frword{font-size:2rem} .optbtn.strat{font-size:.95rem} .optbtn.strat small{font-size:.65rem} }
+  .langPick{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin:.3rem 0 .8rem}
+  .langPick button{border:3px solid #d9d1c2;background:#fff;border-radius:14px;padding:.5rem .9rem;font-weight:800;font-size:1.05rem}
+  .langPick button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .tmodes{display:grid;gap:.7rem}
+  .tmode{flex-direction:row!important;text-align:left!important;gap:.8rem!important;padding:.8rem 1rem!important;align-items:center!important;display:grid!important;grid-template-columns:auto 1fr}
+  .tmode .aic{font-size:2rem!important;grid-row:span 2}
+  .tmode b{font-size:1.15rem!important}
+  .tmode.on{background:#f4e3b8}
   .quizq{font-size:1.4rem;font-weight:700;line-height:1.35;background:#f4efe2;border:2px dashed #c8a45c;border-radius:14px;padding:.9rem 1.1rem;width:100%}
   .catbtn{font:inherit;font-weight:800;font-size:1.05rem;padding:.7rem .5rem;border-radius:14px;border:3px solid;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
   .catbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -381,8 +389,8 @@
   <span class="pill" id="lvlPill">Stufe 1</span>
   <span class="pill" id="progPill">Satz 1</span>
   <span class="pill" id="money">💰 0 €</span>
-  <button class="hbtn" id="transBtn" title="Übersetzung an/aus" aria-label="Übersetzung an oder aus">🌍 an</button>
-  <select id="langSel" aria-label="Sprache für Übersetzung"></select>
+  <button class="hbtn" id="transBtn" title="Übersetzung" aria-label="Übersetzung einstellen">🌍 an</button>
+  <select id="langSel" class="hidden" aria-hidden="true"></select>
   <button class="hbtn" id="gameClose" title="Schließen" aria-label="Schließen">✕</button>
 </header>
 
@@ -396,6 +404,18 @@
   <div id="fields"></div>
   <div id="feedback"></div>
 </main>
+
+<div class="overlay hidden" id="transOv" style="z-index:70">
+  <div class="panel" style="max-width:520px">
+    <div class="shead"><h2>🌍 Übersetzung</h2><button class="closeX" id="transClose" aria-label="Schließen">✕</button></div>
+    <div class="langPick" id="langPick"></div>
+    <div class="tmodes">
+      <button class="app tmode" data-mode="all"><span class="aic">📖</span><b>Alles übersetzen</b><small>Ganzer Satz, Wörter und Erklärungen</small></button>
+      <button class="app tmode" data-mode="part"><span class="aic">🔤</span><b>Nur teilweise</b><small>Nur das Wort, das du antippst</small></button>
+      <button class="app tmode" data-mode="off"><span class="aic">🚫</span><b>Keine Übersetzung</b><small>Alles nur auf Deutsch</small></button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay screen hidden" id="loginOv">
   <div class="panel">
@@ -423,8 +443,8 @@
   <div class="panel">
     <div class="shead"><h2 id="learnTitle">📚 Lernen</h2><button class="closeX" id="learnClose" aria-label="Schließen">✕</button></div>
     <div class="row">
-      <label class="opt"><input type="checkbox" id="transChk"> Übersetzung anzeigen</label>
-      <select id="langSel2" style="font:inherit;padding:.3rem .6rem;border-radius:10px"></select>
+      <button class="tipBtn" id="transBtn2">🌍 Übersetzung</button>
+      <input type="checkbox" id="transChk" class="hidden"><select id="langSel2" class="hidden" aria-hidden="true"></select>
     </div>
     <div class="apps" id="learnCats">
       <button class="app" data-cat="wort"><span class="aic">🔤</span><b>Wortarten</b><small>Nomen, Verb, Adjektiv … · Präpositionen</small></button>
@@ -931,7 +951,7 @@ function bidiLatin(t){
   return t.replace(/[A-Za-zÄÖÜäöüß]+(?:[ ,]+[A-Za-zÄÖÜäöüß]+)*[.!?]?/g, m => '<bdi dir="ltr">' + m + '</bdi>');
 }
 function updateFieldTrans(){
-  const L = LANGS[save.lang], on = save.showTrans && level !== 'P';
+  const L = LANGS[save.lang], on = fullTrans() && level !== 'P';
   document.querySelectorAll('.field').forEach(f => {
     const x = f.querySelector('.xtr'); if (!x) return;
     const t = (TYPES_TR[save.lang] || {})[f.dataset.type] || '';
@@ -947,7 +967,7 @@ function updateSentTrans(){
   if (level === 'T' || level === 'F' || level === 'R'){ box.classList.add('hidden'); return; }
   if (level === 'P'){
     const t = prep && prep.tasks[prep.i], m = t && PREP_TR[t.text], L = LANGS[save.lang];
-    const show = save.showTrans && m && m[save.lang];
+    const show = fullTrans() && m && m[save.lang];
     box.classList.toggle('hidden', !show);
     if (show){
       const txt = esc(m[save.lang]).replace('___', '<span class="gap gsm">?</span>');
@@ -955,7 +975,7 @@ function updateSentTrans(){
     }
     return;
   }
-  const L = LANGS[save.lang], on = save.showTrans && level !== 'P' && curSi >= 0 && SENT_TR[curSi];
+  const L = LANGS[save.lang], on = fullTrans() && level !== 'P' && curSi >= 0 && SENT_TR[curSi];
   box.classList.toggle('hidden', !on);
   if (!on) return;
   const tr = SENT_TR[curSi][save.lang];
@@ -1091,13 +1111,32 @@ function fillLangSel(sel){
 }
 fillLangSel($('langSel')); fillLangSel($('langSel2'));
 
+// Übersetzung: 'all' = alles (Satz, Wörter, Erklärungen) · 'part' = nur angetippte Wörter · aus
+const transMode = () => save.showTrans ? (save.transMode || 'all') : 'off';
+const fullTrans = () => transMode() === 'all';
+function openTransDlg(){
+  $('langPick').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === save.lang ? 'on' : ''}">${v.label}</button>`).join('');
+  $('langPick').querySelectorAll('button').forEach(b => b.onclick = () => {
+    save.lang = b.dataset.lang; persist(); $('langSel').value = $('langSel2').value = save.lang;
+    $('langPick').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (selected) showTrans(selected); applyTransSetting();
+  });
+  document.querySelectorAll('.tmode').forEach(b => b.classList.toggle('on', b.dataset.mode === transMode()));
+  $('transOv').classList.remove('hidden');
+}
+document.querySelectorAll('.tmode').forEach(b => b.onclick = () => {
+  const m = b.dataset.mode;
+  save.showTrans = m !== 'off'; if (m !== 'off') save.transMode = m;
+  persist(); $('transOv').classList.add('hidden'); applyTransSetting();
+  if (selected && save.showTrans) showTrans(selected);
+});
+$('transClose').onclick = () => $('transOv').classList.add('hidden');
 function applyTransSetting(){
-  const on = save.showTrans;
-  $('transBtn').innerHTML = '🌍<span class="lbl"> Übersetzung:</span> ' + (on ? 'an' : 'aus');
+  const on = save.showTrans, mode = transMode();
+  const lbl = on ? LANGS[save.lang].label.split(' ')[0] + ' ' + (mode === 'all' ? 'alles' : 'teilweise') : '🌍 aus';
+  $('transBtn').innerHTML = lbl; $('transBtn2').innerHTML = '🌍 Übersetzung: ' + (on ? LANGS[save.lang].label.split(' ').slice(1).join(' ') + ', ' + (mode === 'all' ? 'alles' : 'teilweise') : 'aus');
   $('transBtn').classList.toggle('off', !on);
   $('transChk').checked = on;
-  $('langSel').classList.toggle('hidden', !on);
-  $('langSel2').classList.toggle('hidden', !on);
   $('transBar').classList.toggle('hidden', !on || typeof level === 'string' || !!quiz);
   updateFieldTrans(); updateSentTrans();
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
@@ -1109,8 +1148,8 @@ function applyTransSetting(){
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
     (on ? ' Tippe es an, um es zu übersetzen und anzuhören.' : '');
 }
-$('transBtn').onclick = () => { save.showTrans = !save.showTrans; persist(); applyTransSetting(); };
-$('transChk').onchange = e => { save.showTrans = e.target.checked; persist(); applyTransSetting(); };
+$('transBtn').onclick = openTransDlg;
+$('transBtn2').onclick = openTransDlg;
 
 function speak(text, lang){
   try {
@@ -3392,7 +3431,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20e';
+const APP_VERSION = '2026-12-20f';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
