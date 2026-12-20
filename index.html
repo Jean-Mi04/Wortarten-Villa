@@ -1979,24 +1979,25 @@ function frWord(t, fill){
 function loadFresch(){
   const t = fr.tasks[fr.i]; fr.step = 1; fr.tries = 0;
   $('progPill').textContent = 'Wort ' + (fr.i + 1) + ' / ' + fr.tasks.length;
-  $('taskLabel').textContent = 'Schritt 1: Welche Strategie hilft dir bei diesem Wort?';
+  $('taskLabel').textContent = 'Schritt 1: Welcher Buchstabe gehört in die Lücke?';
   $('sentence').innerHTML = `<div class="frword">${frWord(t)}</div>`;
   $('feedback').textContent = '';
   const f = $('fields'); f.innerHTML = ''; f.classList.remove('capsmode'); f.classList.add('optgrid');
-  for (const k of ['S','V','A','M']){
-    const S = STRATS[k], b = document.createElement('button'); b.className = 'optbtn strat';
-    b.innerHTML = `<span style="font-size:1.6rem">${S.ic}</span><br>${S.name}<small>${S.tip}</small>`;
+  for (const o of shuffle([t[1], t[2]])){
+    const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
     b.onclick = () => {
       if (fr.step !== 1 || b.disabled) return;
-      if (k === t[3]){
-        b.classList.add('right'); const pay = fr.tries ? Math.round(FRESCH_PAY / 2) : FRESCH_PAY;
+      if (o === t[1]){
+        fr.step = 0; b.classList.add('right');
+        const pay = fr.tries ? Math.round(FRESCH_PAY / 2) : FRESCH_PAY;
         save.money += pay; fr.earned += pay; persist(); updateMoney(); flyCoin(b, '+' + pay + ' €'); stat('R', 'right');
+        $('sentence').innerHTML = `<div class="frword">${frWord(t, t[1])}</div>`;
         beep(660,.08); setTimeout(() => beep(880,.1), 70);
-        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = `Richtig: ${S.ic} ${S.name}! ${t[4]}.`;
-        setTimeout(() => frStep2(t), 1100);
+        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = 'Richtig! Und wie kannst du das herausfinden?';
+        setTimeout(() => frStep2(t), 1000);
       } else {
         fr.tries++; fr.perfect = false; b.disabled = true; b.classList.add('wrongb'); penalty(b); beep(200,.2,'sawtooth'); stat('R', 'wrong');
-        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `${S.name} hilft hier nicht. −${WRONG_PENALTY} € – überleg noch einmal.`;
+        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `Nein. −${WRONG_PENALTY} € – probier eine Strategie aus: schwingen, verlängern, ableiten?`;
       }
     };
     f.appendChild(b);
@@ -2005,23 +2006,23 @@ function loadFresch(){
 function frStep2(t){
   if (!fr || level !== 'R') return;
   fr.step = 2; fr.tries = 0;
-  $('taskLabel').textContent = 'Schritt 2: Welcher Buchstabe gehört in die Lücke?';
+  $('taskLabel').textContent = 'Schritt 2: Wie findest du heraus, dass „' + t[0].replace('_', t[1]) + '“ so geschrieben wird?';
   const f = $('fields'); f.innerHTML = '';
-  for (const o of shuffle([t[1], t[2]])){
-    const b = document.createElement('button'); b.className = 'optbtn'; b.textContent = o;
+  for (const k of ['S','V','A','M']){
+    const S = STRATS[k], b = document.createElement('button'); b.className = 'optbtn strat';
+    b.innerHTML = `<span style="font-size:1.6rem">${S.ic}</span><br>${S.name}<small>${S.tip}</small>`;
     b.onclick = () => {
       if (fr.step !== 2 || b.disabled) return;
-      if (o === t[1]){
+      if (k === t[3]){
         fr.step = 3; b.classList.add('right');
         const pay = fr.tries ? Math.round(FRESCH_PAY / 2) : FRESCH_PAY;
         save.money += pay; fr.earned += pay; persist(); updateMoney(); flyCoin(b, '+' + pay + ' €'); stat('R', 'right');
-        $('sentence').innerHTML = `<div class="frword">${frWord(t, t[1])}</div>`;
         beep(660,.08); setTimeout(() => beep(880,.1), 70);
-        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = 'Super!';
-        setTimeout(() => { if (!fr || level !== 'R') return; fr.i++; if (fr.i < fr.tasks.length) loadFresch(); else frDone(); }, 1100);
+        $('feedback').style.color = '#5b7f62'; $('feedback').textContent = `Genau: ${S.ic} ${S.name}! ${t[4]}.`;
+        setTimeout(() => { if (!fr || level !== 'R') return; fr.i++; if (fr.i < fr.tasks.length) loadFresch(); else frDone(); }, 1800);
       } else {
         fr.tries++; fr.perfect = false; b.disabled = true; b.classList.add('wrongb'); penalty(b); beep(200,.2,'sawtooth'); stat('R', 'wrong');
-        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `Nein. −${WRONG_PENALTY} € – denk an die Strategie: ${t[4]}.`;
+        $('feedback').style.color = '#a65a52'; $('feedback').textContent = `${S.name} hilft hier nicht. −${WRONG_PENALTY} € – überleg noch einmal.`;
       }
     };
     f.appendChild(b);
@@ -3477,7 +3478,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20h';
+const APP_VERSION = '2026-12-20i';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
