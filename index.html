@@ -1933,7 +1933,7 @@ function fehlerDone(){
 
 /* ================= Rechtschreibung: FRESCH-Strategien ================= */
 const STRATS = {
-  S:{ ic:'🎵', name:'Schwingen', tip:'Sprich das Wort langsam in Silben und schwing dabei mit.' },
+  S:{ ic:'🎵', name:'Schwingen', tip:'Sprich das Wort in Silben. Ist der Vokal in der betonten Silbe kurz, hörst du den Konsonanten doppelt.' },
   V:{ ic:'↔️', name:'Verlängern', tip:'Verlängere das Wort – dann hörst du den Buchstaben am Ende.' },
   A:{ ic:'🔁', name:'Ableiten', tip:'Suche ein verwandtes Wort mit a oder au.' },
   M:{ ic:'🧠', name:'Merken', tip:'Das ist ein Merkwort – das muss man sich merken.' }
@@ -1946,8 +1946,10 @@ const FRESCH = [
   ['B_me','äu','eu','A','Baum → Bäume'], ['H_ser','äu','eu','A','Haus → Häuser'], ['k_lter','ä','e','A','kalt → kälter'],
   ['W_lder','ä','e','A','Wald → Wälder'], ['Gl_ser','ä','e','A','Glas → Gläser'], ['M_se','äu','eu','A','Maus → Mäuse'],
   ['tr_men','äu','eu','A','Traum → träumen'], ['H_nde','ä','e','A','Hand → Hände'],
-  ['So_e','nn','n','S','Son-ne – zwei Silben, n am Ende und am Anfang'], ['Hi_el','mm','m','S','Him-mel – m am Ende und am Anfang der Silbe'],
-  ['Mu_er','tt','t','S','Mut-ter – t am Ende und am Anfang der Silbe'], ['Sch_kolade','o','u','S','Scho-ko-la-de – in jeder Silbe deutlich sprechen'],
+  ['So_e','nn','n','S','Son-ne: die erste Silbe ist betont und das o wird kurz gesprochen. Nach einem kurzen Vokal hört man beim Schwingen den Konsonanten zweimal: am Ende der ersten und am Anfang der zweiten Silbe – deshalb nn'], ['Hi_el','mm','m','S','Him-mel: die erste Silbe ist betont und das i wird kurz gesprochen. Nach einem kurzen Vokal hört man beim Schwingen den Konsonanten zweimal: am Ende der ersten und am Anfang der zweiten Silbe – deshalb mm'],
+  ['Wa_er','ss','s','S','Was-ser: die erste Silbe ist betont und das a wird kurz gesprochen. Nach einem kurzen Vokal hört man beim Schwingen den Konsonanten zweimal: am Ende der ersten und am Anfang der zweiten Silbe – deshalb ss'], ['Te_er','ll','l','S','Tel-ler: die erste Silbe ist betont und das e wird kurz gesprochen. Nach einem kurzen Vokal hört man beim Schwingen den Konsonanten zweimal: am Ende der ersten und am Anfang der zweiten Silbe – deshalb ll'],
+  ['Na_e','s','ss','S','Na-se: die erste Silbe ist betont und das a wird lang gesprochen. Nach einem langen Vokal hört man den Konsonanten nur einmal – deshalb nur ein s'],
+  ['Mu_er','tt','t','S','Mut-ter: die erste Silbe ist betont und das u wird kurz gesprochen. Nach einem kurzen Vokal hört man beim Schwingen den Konsonanten zweimal: am Ende der ersten und am Anfang der zweiten Silbe – deshalb tt'], ['Sch_kolade','o','u','S','Scho-ko-la-de – in jeder Silbe deutlich sprechen'],
   ['Tom_te','a','e','S','To-ma-te – in jeder Silbe deutlich sprechen'], ['El_fant','e','i','S','E-le-fant – in jeder Silbe deutlich sprechen'],
   ['_ogel','V','F','M','Vogel schreibt man mit V – ein Merkwort'], ['_ater','V','F','M','Vater schreibt man mit V – ein Merkwort'],
   ['B_t','oo','o','M','Boot mit oo – ein Merkwort'], ['H_r','aa','a','M','Haar mit aa – ein Merkwort'],
@@ -3478,7 +3480,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20i';
+const APP_VERSION = '2026-12-20j';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
