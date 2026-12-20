@@ -2843,6 +2843,18 @@ updateLoginLabel();
 
 updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
+
+// Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
+const APP_VERSION = '2026-12-20b';
+async function checkUpdate(){
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
+    const v = (await r.json()).version;
+    if (v && v !== APP_VERSION && !location.search.includes('v=' + v)) location.replace(location.pathname + '?v=' + v);
+  } catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
 </body>
 </html>
