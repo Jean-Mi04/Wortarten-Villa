@@ -1033,7 +1033,7 @@ const SHOP = [
   { cat:'build',  id:'deck',     ic:'🪵', name:'Holzterrasse',      price:90 },
   { cat:'build',  id:'wgarden',  ic:'🌿', name:'Wintergarten',      price:160 },
   { cat:'build',  id:'house2',   ic:'🏘️', name:'Zweites Haus (nebenan)', price:1000 },
-  { cat:'build',  id:'airport',  ic:'🛫', name:'Flughafen (3. Grundstück) mit Hangar und Startbahn', price:2500, needs:'house2' },
+  { cat:'build',  id:'airport',  ic:'🛫', name:'Flughafen (3. Grundstück) mit Hangar und Startbahn', price:5000, needs:'house2' },
   { cat:'garden', id:'flowers',  ic:'🌷', name:'Blumenbeete',       price:30 },
   { cat:'garden', id:'fence',    ic:'🪵', name:'Gartenzaun',        price:50 },
   { cat:'garden', id:'lamps',    ic:'🏮', name:'Laternen',          price:45 },
@@ -3556,7 +3556,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-21a';
+const APP_VERSION = '2026-12-21b';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
