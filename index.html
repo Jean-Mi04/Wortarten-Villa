@@ -528,7 +528,7 @@
           <button data-dir="up" aria-label="vor">▲</button>
           <button data-dir="left" aria-label="links">◀</button><button data-dir="down" aria-label="zurück">▼</button><button data-dir="right" aria-label="rechts">▶</button>
         </div>
-        <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button></div>
+        <div id="houseBtns" class="hidden"><button id="focus1">🏠 1</button><button id="focus2">🏠 2</button><button id="focus3" class="hidden">🛫</button></div>
         <button id="fpBtn" class="hidden">🚶 Ich-Ansicht</button>
         <div id="zoomBtns"><button id="zoomIn" aria-label="Näher heran">＋</button><button id="zoomOut" aria-label="Weiter weg">－</button></div>
         <button id="topBtn">🗺️ Von oben</button>
@@ -1015,6 +1015,7 @@ function articleTrans(word, lang){
 const CATS = [
   { id:'colors', label:'🎨 Farben' },
   { id:'build',  label:'🏗️ Bauen' },
+  { id:'build2', label:'🏘️ Bauen: Haus 2', needs:'house2' },
   { id:'garden', label:'🌳 Garten' },
   { id:'fun',    label:'⚽ Freizeit' },
   { id:'extras', label:'🐾 Tiere & Fahrzeuge' },
@@ -1032,6 +1033,7 @@ const SHOP = [
   { cat:'build',  id:'deck',     ic:'🪵', name:'Holzterrasse',      price:90 },
   { cat:'build',  id:'wgarden',  ic:'🌿', name:'Wintergarten',      price:160 },
   { cat:'build',  id:'house2',   ic:'🏘️', name:'Zweites Haus (nebenan)', price:1000 },
+  { cat:'build',  id:'airport',  ic:'🛫', name:'Flughafen (3. Grundstück) mit Hangar und Startbahn', price:2500, needs:'house2' },
   { cat:'garden', id:'flowers',  ic:'🌷', name:'Blumenbeete',       price:30 },
   { cat:'garden', id:'fence',    ic:'🪵', name:'Gartenzaun',        price:50 },
   { cat:'garden', id:'lamps',    ic:'🏮', name:'Laternen',          price:45 },
@@ -1088,6 +1090,12 @@ const MAX_TIME = 300;      // höchstens so viel Zeit kann man ansammeln (5 Minu
 const QUIZ_EVERY = 10;     // nach so vielen Sätzen kommt ein Kategorien-Check
 const QUIZ_PAY = 10;       // Geld pro richtig zugeordneter Erklärung
 const H2X = 28;   // Lage des zweiten Hauses (rechts neben dem ersten Grundstück)
+const H3X = 56;   // Lage des Flughafens (drittes Grundstück)
+const BUILD_PARTS = ['floor2','balcony','windows','tower','solar','garage','floor3','deck','wgarden'];
+for (const k of BUILD_PARTS){
+  const it = SHOP.find(x => x.id === k);
+  SHOP.push({ cat:'build2', id:k + '@2', ic:it.ic, name:it.name, price:it.price, needs:it.needs ? it.needs + '@2' : 'house2' });
+}
 const CUSTOM_PRICE = 10;   // Farbe eines Objekts ändern
 const PATTERN_PRICE = 15, FINISH_PRICE = 10;
 const PATTERNS = [['stripes','Streifen'],['dots','Punkte'],['check','Karo'],['flames','Flammen'],['camo','Tarnmuster'],['wood','Holz'],['stars','Sterne']];
@@ -2083,6 +2091,7 @@ function renderShop(){
   $('tabs').innerHTML = '';
   const s = $('shopList'); s.innerHTML = '';
   for (const c of CATS){
+    if (c.needs && !save.owned[c.needs]) continue;
     const all = SHOP.filter(x => x.cat === c.id), own = all.filter(x => save.owned[x.id] || countOf(save, x.id)).length;
     accSection(s, c.label, all.length ? own + ' / ' + all.length : '', shopTab === c.id,
       () => { shopTab = shopTab === c.id ? null : c.id; renderShop(); }, b => (c.id === 'colors' ? shopColors : shopItems)(b, c.id));
@@ -2119,6 +2128,11 @@ function shopItems(s, cat){
       p.onclick = () => { const last = save.inst.filter(i => i.id === it.id).pop(); selectPlace(last.uid); };
       d.appendChild(p);
     }
+    if (!multi && owned && SELLABLE(it)){
+      const x = document.createElement('button'); x.className = 'place'; x.textContent = '🗑️'; x.title = 'Abreißen / verkaufen';
+      x.onclick = () => sellPart(it);
+      d.appendChild(x);
+    }
     const b = document.createElement('button');
     if (!multi && owned){ b.textContent = '✓'; b.disabled = true; b.title = 'gekauft'; }
     else { b.textContent = (multi && n ? '+1 · ' : '') + it.price + ' €'; b.disabled = locked || save.money < it.price; }
@@ -2129,10 +2143,29 @@ function shopItems(s, cat){
       persist(); updateMoney(); build3D(); renderShop();
       if (uid) selectPlace(uid);
       if (it.id === 'house2') focusHouse(2);
+      if (it.id === 'airport'){ for (const j of save.inst) if (j.id === 'jet'){ j.x = H3X + 2; j.z = 1.5; j.r = 0; } persist(); build3D(); focusHouse(3); }
+      if (it.id === 'jet' && save.owned.airport){ const j = save.inst.find(i => i.uid === uid); j.x = H3X + 2; j.z = 1.5; persist(); build3D(); selectPlace(uid); focusHouse(3); }
       if (it.id === 'fpv'){ updateFpBtn(); setFp(true); toast('🚶 Mit den Pfeilen laufen, mit dem Finger umsehen. „Ich-Ansicht“ oben rechts schaltet zurück.'); }
       beep(523,.1); setTimeout(()=>beep(1046,.15),90); };
     d.appendChild(b); s.appendChild(d);
   }
+}
+// Anbauten (und Haus 2 / Flughafen) wieder abreißen – es gibt die Hälfte des Preises zurück
+const SELLABLE = it => it.cat === 'build' || it.cat === 'build2';
+function sellPart(it){
+  // alles, was darauf aufbaut, kommt mit weg (z. B. Balkon braucht das 2. Stockwerk)
+  const gone = [it.id], more = id => SHOP.filter(x => x.needs === id && save.owned[x.id]).forEach(x => { if (!gone.includes(x.id)){ gone.push(x.id); more(x.id); } });
+  more(it.id);
+  const back = gone.reduce((sum, id) => sum + Math.floor(SHOP.find(x => x.id === id).price / 2), 0);
+  const names = gone.map(id => SHOP.find(x => x.id === id).name).join(', ');
+  if (!confirm(`${names} abreißen? Du bekommst ${back} € zurück.`)) return;
+  for (const id of gone) delete save.owned[id];
+  // Objekte, die auf einem abgerissenen Grundstück standen, kommen zurück in den Garten von Haus 1
+  const maxX = save.owned.airport ? H3X + 12.5 : save.owned.house2 ? H2X + 12.5 : 12.5;
+  for (const i of save.inst) if (i.x != null && i.x > maxX){ delete i.x; delete i.z; }
+  save.money += back; persist(); updateMoney(); build3D(); renderShop();
+  if (V && V.tx > maxX - 2.5) panTo(0, 3);
+  toast(`🗑️ Abgerissen: ${names} (+${back} €)`); beep(330,.12);
 }
 function nope(el){ el.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:250}); }
 
@@ -2149,20 +2182,33 @@ function init3D(){
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#c9d8e1');
-  scene.fog = new THREE.Fog('#dfe7ea', 55, 110);
-  const camera = new THREE.PerspectiveCamera(36, 4/3, 0.1, 300);
+  const fog = new THREE.Fog('#dfe7ea', 90, 260);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(36, 4/3, 0.1, 500);
   scene.add(new THREE.HemisphereLight('#ffffff', '#5f8a45', 0.55));
   const sun = new THREE.DirectionalLight('#fff1d6', 0.75);
   sun.position.set(16, 26, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left:-22, right:22, top:22, bottom:-22, near:1, far:80 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 48), new THREE.MeshStandardMaterial({ color:'#839f6e', roughness:1 }));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(260, 64), new THREE.MeshStandardMaterial({ color:'#839f6e', roughness:1 }));
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(27, 23), new THREE.MeshStandardMaterial({ color:'#93ad7c', roughness:1 }));
   lawn.rotation.x = -Math.PI/2; lawn.position.set(0, 0.01, 0.5); lawn.receiveShadow = true; scene.add(lawn);
 
-  V = { tx:0, tz:3, goal:null, ground, lawn, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
+  // Bergpanorama rundherum (weit weg, ohne Schatten)
+  {
+    const rock = ['#8796a3','#7b8a96','#93a0aa','#6f7f8c'], snowCap = new THREE.MeshStandardMaterial({ color:'#f4f7fa', roughness:.9 });
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 46; i++){
+      const a = i / 46 * Math.PI * 2 + rnd() * .1, dist = 150 + rnd() * 55, h = 28 + rnd() * 42, r = 22 + rnd() * 20;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7 + (i % 3)), new THREE.MeshStandardMaterial({ color:rock[i % 4], roughness:1, flatShading:true }));
+      m.position.set(14 + Math.cos(a) * dist, h / 2 - 1, Math.sin(a) * dist); m.rotation.y = rnd() * 3;
+      scene.add(m);
+      if (h > 40){ const c = new THREE.Mesh(new THREE.ConeGeometry(r * .36, h * .34, 7 + (i % 3)), snowCap); c.position.set(m.position.x, h - 1 - h * .17 + .2, m.position.z); c.rotation.y = m.rotation.y; scene.add(c); }
+    }
+  }
+  V = { tx:0, tz:3, goal:null, ground, lawn, fog, renderer, scene, camera, group:null, angle:0.55, elev:0.42, dist:34, anim:[], raf:0, drag:null, idle:0 };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp = new THREE.Vector3();
   const aim = e => { const r = canvas.getBoundingClientRect();
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, V.camera); };
@@ -2247,6 +2293,7 @@ function init3D(){
   };
   window.addEventListener('keydown', keyHandler(true)); window.addEventListener('keyup', keyHandler(false));
   $('focus2').onclick = () => focusHouse(2);
+  $('focus3').onclick = () => focusHouse(3);
   $('zoomOut').onclick = () => setZoom(V.dist + 4);
   window.addEventListener('resize', size3D);
   return true;
@@ -2254,7 +2301,7 @@ function init3D(){
 
 // Blickziel bewegen – aber nur in der Nähe der Häuser
 function panTo(x, z){ if (!V) return; V.tx = Math.max(-10, Math.min((V.maxX || 12.5) - 2.5, x)); V.tz = Math.max(-8, Math.min(12, z)); V.idle = 0; }
-function focusHouse(n){ if (!V) return; V.goal = { x: n === 2 ? H2X : 0, z: 3 }; V.idle = 0; }
+function focusHouse(n){ if (!V) return; V.goal = { x: n === 3 ? H3X : n === 2 ? H2X : 0, z: 3 }; V.idle = 0; }
 function setZoom(d){ if (V){ V.dist = Math.max(10, Math.min(50, d)); V.idle = 0; } }
 function size3D(){
   if (!V) return;
@@ -2317,7 +2364,8 @@ function setTop(on){
   if (on && V.fp) setFp(false);
   V.top = !!on;
   V.camera.fov = V.top ? 20 : 36; V.camera.updateProjectionMatrix();   // fast flach von oben, wie ein Plan
-  if (V.top){ V.goal = { x:(V.maxX || 12.5) > 20 ? H2X / 2 : 0, z:2 }; V.dist = Math.max(V.dist, 40); }
+  V.scene.fog = V.top ? null : V.fog;   // von oben ohne Nebel
+  if (V.top){ V.goal = { x:Math.max(0, Math.min(V.tx, (V.maxX || 12.5) - 12.5)), z:2 }; V.dist = Math.max(V.dist, 40); }
   $('topBtn').classList.toggle('on', V.top); $('topBtn').textContent = V.top ? '🏠 3D-Ansicht' : '🗺️ Von oben';
   $('view3d').classList.toggle('top', V.top);
 }
@@ -2337,7 +2385,8 @@ function setFp(on){
 function fpBlocked(x, z){
   const inBox = (cx, hw, hd) => Math.abs(x - cx) < hw && Math.abs(z) < hd;
   const st = V.viewData || save, o = st.owned || {};
-  return inBox(0, 4.25 + 1, 3.25 + 2) || (o.house2 && inBox(H2X, 3.75 + 1, 3.25 + 2));
+  return inBox(0, 4.25 + 1, 3.25 + 2) || (o.house2 && inBox(H2X, 4.25 + 1, 3.25 + 2)) ||
+    (o.airport && Math.abs(x - (H3X - 7.3)) < 5.6 && Math.abs(z - 6.6) < 3.6) || (o.airport && Math.hypot(x - H3X - 10.2, z - 8) < 2);
 }
 function fpStep(dt){
   const f = V.fp, k = V.keys || {}, fw = (k.up ? 1 : 0) - (k.down ? 1 : 0), rt = (k.right ? 1 : 0) - (k.left ? 1 : 0);
@@ -2540,7 +2589,9 @@ function build3D(){
   V.lawn.material.color.set(o.snow ? '#f2f7fb' : '#93ad7c');
   const snowM = M('#f8fbff', { roughness:.9 });
   const doorM = M(st.door || DOORS[0]);
-  const W = 8, D = 6, floors = (o.floor2 && o.floor3) ? 3 : o.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
+  // Ein Haus mit seinen Anbauten bauen (b = gekaufte Bau-Teile dieses Hauses)
+  const buildHouse = (b, wallM, roofM, doorM, main) => {
+  const W = 8, D = 6, floors = (b.floor2 && b.floor3) ? 3 : b.floor2 ? 2 : 1, FH = 3, base = 0.3, H = floors * FH, top = base + H;
   // Haus
   box(W + .5, base, D + .5, stone, 0, base/2, 0);
   box(W, H, D, wallM, 0, base + H/2, 0);
@@ -2559,7 +2610,7 @@ function build3D(){
   if (o.snow){ box(slabLen, .12, D + 1, snowM, 0, .16, 0, slabL); box(slabLen, .12, D + 1, snowM, 0, .16, 0, slabR); }
   // Schornstein
   box(.7, 1.6, .7, M('#9b4a3a'), -2.2, top + 1.6, -1.2);
-  if (o.solar){
+  if (b.solar){
     for (let i = 0; i < 3; i++){
       const p = box(slabLen * .55, .07, 1.5, dark, 0, .16, -2 + i * 1.75, slabR);
       p.material = M('#1e3a8a', { metalness:.5, roughness:.25, emissive:'#0b1d4a', emissiveIntensity:.3 });
@@ -2568,7 +2619,7 @@ function build3D(){
   // Fenster
   const win = (x, y, z, rotY) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0; cur.add(g);
-    const w = o.windows ? 1.9 : 1.2, h = o.windows ? 1.7 : 1.2;
+    const w = b.windows ? 1.9 : 1.2, h = b.windows ? 1.7 : 1.2;
     box(w + .22, h + .22, .1, white, 0, 0, 0, g);
     box(w, h, .1, glass, 0, 0, .04, g);
     box(.07, h, .14, white, 0, 0, .05, g); box(w, .07, .14, white, 0, 0, .05, g);
@@ -2586,42 +2637,40 @@ function build3D(){
   sph(.07, gold, .45, base + 1.1, D/2 + .16);
   box(2.2, .14, 1.1, roofM, 0, base + 2.6, D/2 + .5);
   box(2, .15, .8, stone, 0, .08, D/2 + .55);
-  if (o.balcony){
+  if (b.balcony){
     box(3.6, .2, 1.4, stone, 0, base + FH, D/2 + .7);
     for (let i = 0; i <= 9; i++) cyl(.04, .04, .9, white, -1.75 + i * .39, base + FH + .55, D/2 + 1.35, 8);
     box(3.6, .08, .08, white, 0, base + FH + 1, D/2 + 1.35);
   }
   // Turm
-  if (o.tower){
+  if (b.tower){
     const tx = -W/2 - .9, tz = D/2 - .9, th = H + 2.2;
     cyl(1.4, 1.5, th, wallM, tx, th/2, tz, 28);
     cyl(1.6, 1.6, .25, white, tx, th, tz, 28);
     const cone = cyl(0, 1.9, 2.8, roofM, tx, th + 1.5, tz, 28);
     cyl(.03, .03, 1.2, dark, tx, th + 3.4, tz, 6);
     box(.7, .4, .03, M('#e53e3e'), tx + .36, th + 3.8, tz);
-    const tw = new THREE.Group(); tw.position.set(tx, th - 1.4, tz); G.add(tw);
+    const tw = new THREE.Group(); tw.position.set(tx, th - 1.4, tz); cur.add(tw);
     tw.rotation.y = Math.PI * .25;
     box(.8, 1.1, .1, glass, 0, 0, 1.45, tw);
   }
   // Garage + Einfahrt
   const gx = W/2 + 2.6;
-  if (o.garage){
+  if (b.garage){
     box(4.2, 2.8, 5, wallM, gx, 1.4, .5);
     box(4.6, .25, 5.4, roofM, gx, 2.92, .5);
     box(3.1, 2.25, .08, M('#c3c8cf', { metalness:.3 }), gx, 1.15, 3.04);
     for (let i = 1; i < 6; i++) box(3.1, .04, .1, M('#9aa3ad'), gx, .05 + i * .38, 3.06);
   }
-  if (o.garage || countOf(st, 'car')) box(3.4, .04, 8, M('#a7a29a', { roughness:.95 }), gx, .03, 7);
+  if (b.garage || (main && countOf(st, 'car'))) box(3.4, .04, 8, M('#a7a29a', { roughness:.95 }), gx, .03, 7);
   // Weg zur Tür
   box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), 0, .03, D/2 + 4.9);
-
-  // ---------- feste Teile am Haus / Grundstück ----------
-  if (o.deck){
+  if (b.deck){
     const dm = M('#b9814c', { roughness:.85 });
     box(7, .22, 2.4, dm, 0, .11, -D/2 - 1.2);
     for (let i = 0; i < 7; i++) box(.03, .23, 2.4, M('#8d5f35'), -3 + i, .115, -D/2 - 1.2);
   }
-  if (o.wgarden){
+  if (b.wgarden){
     const gx0 = -W/2 - 1.2, gz0 = -1.1;
     const gl = M('#cfeeff', { transparent:true, opacity:.35, roughness:.05, metalness:.2 });
     const gbox = box(2.4, 2.6, 3, gl, gx0, 1.3, gz0); gbox.castShadow = false;
@@ -2629,6 +2678,12 @@ function build3D(){
     box(2.5, .1, 3.1, white, gx0, 2.62, gz0);
     sph(.45, M('#3d8b37'), gx0, .6, gz0 - .6); sph(.35, M('#e53e3e'), gx0 + .4, .45, gz0 + .7);
   }
+    return { W, D, H, top, ex, ey, ry, gx, base };
+  };
+  const h1 = buildHouse(o, wallM, roofM, doorM, true);
+  const { W, D, H, top, ex, ey, ry, gx, base } = h1;
+
+  // ---------- feste Teile am Haus / Grundstück ----------
   if (o.flowers){
     const cols = ['#e53e3e','#f6ad55','#ed64a6','#f6e05e','#9f7aea','#ffffff'];
     for (const side of [-1, 1]){
@@ -2675,32 +2730,15 @@ function build3D(){
   }
 
   // ---------- Zweites Haus auf dem Nachbargrundstück ----------
-  V.maxX = o.house2 ? H2X + 12.5 : 12.5;
+  V.maxX = o.airport ? H3X + 12.5 : o.house2 ? H2X + 12.5 : 12.5;
   if (o.house2){
     const ox = H2X, lawn2 = add(new THREE.Mesh(new THREE.PlaneGeometry(27, 23), M(o.snow ? '#f2f7fb' : '#93ad7c', { roughness:1 })));
     lawn2.rotation.x = -Math.PI/2; lawn2.position.set(ox, .012, .5); lawn2.castShadow = false;
-    const w2 = M(st.wall2 || '#c6d4df'), r2 = M(st.roof2 || '#5a6270', { roughness:.6 });
-    const W2 = 7, D2 = 6, H2 = 3, t2 = base + H2;
-    box(W2 + .5, base, D2 + .5, stone, ox, base/2, 0);
-    box(W2, H2, D2, w2, ox, base + H2/2, 0);
-    box(W2 + .1, .2, D2 + .1, white, ox, t2 - .1, 0);
-    const gh2 = 2.3, gs = new THREE.Shape();
-    gs.moveTo(-W2/2, 0); gs.lineTo(W2/2, 0); gs.lineTo(0, gh2); gs.lineTo(-W2/2, 0);
-    const g2 = add(new THREE.Mesh(new THREE.ExtrudeGeometry(gs, { depth:D2, bevelEnabled:false }), w2)); g2.position.set(ox, t2, -D2/2);
-    const ex2 = W2/2 + .6, ey2 = t2 - .6 * gh2 / (W2/2), ry2 = t2 + gh2 + .12;
-    const sl2 = Math.hypot(ex2, ry2 - ey2), an2 = Math.atan2(ry2 - ey2, ex2);
-    const sL = box(sl2, .22, D2 + 1, r2, ox - ex2/2, (ey2 + ry2)/2, 0); sL.rotation.z = an2;
-    const sR = box(sl2, .22, D2 + 1, r2, ox + ex2/2, (ey2 + ry2)/2, 0); sR.rotation.z = -an2;
-    box(.3, .3, D2 + 1.05, r2, ox, ry2, 0);
-    if (o.snow){ box(sl2, .12, D2 + 1, snowM, 0, .16, 0, sL); box(sl2, .12, D2 + 1, snowM, 0, .16, 0, sR); }
-    box(.6, 1.4, .6, M('#9b4a3a'), ox + 1.8, t2 + 1.5, -1.2);
-    const wy = base + 1.65;
-    win(ox - 2.1, wy, D2/2 + .05); win(ox + 2.1, wy, D2/2 + .05);
-    win(ox + W2/2 + .05, wy, 0, Math.PI/2); win(ox - W2/2 - .05, wy, 0, -Math.PI/2); win(ox, wy, -D2/2 - .05, Math.PI);
-    box(1.3, 2.2, .14, M(st.door2 || st.door || DOORS[0]), ox, base + 1.1, D2/2 + .05);
-    box(2, .14, 1, r2, ox, base + 2.5, D2/2 + .45);
-    box(1.9, .15, .8, stone, ox, .08, D2/2 + .5);
-    box(1.6, .04, 8.2, M('#d8c8a6', { roughness:.95 }), ox, .03, D2/2 + 4.9);
+    const b2 = {}; for (const k of BUILD_PARTS) if (o[k + '@2']) b2[k] = true;
+    const hg = new THREE.Group(); hg.position.set(ox, 0, 0); G.add(hg); cur = hg;
+    buildHouse(b2, M(st.wall2 || '#c6d4df'), M(st.roof2 || '#5a6270', { roughness:.6 }), M(st.door2 || st.door || DOORS[0]), false);
+    cur = G;
+    if (b2.garage) box(3.4, .05, 1.6, M('#a7a29a', { roughness:.95 }), ox + gx, .04, 12.4);
     if (o.fence){
       const pm = M('#ffffff');
       for (let x = ox - 13; x <= ox + 13.01; x += 1) if (Math.abs(x - ox) > 1.2) box(.14, 1, .14, pm, x, .5, 11.5);
@@ -2712,11 +2750,46 @@ function build3D(){
     }
   }
   $('houseBtns').classList.toggle('hidden', !o.house2);
+  $('focus3').classList.toggle('hidden', !o.airport);
+
+  // ---------- Flughafen auf dem dritten Grundstück ----------
+  if (o.airport){
+    const ox = H3X, grass = add(new THREE.Mesh(new THREE.PlaneGeometry(27, 23), M(o.snow ? '#eef3f7' : '#9fb38a', { roughness:1 })));
+    grass.rotation.x = -Math.PI/2; grass.position.set(ox, .012, .5); grass.castShadow = false;
+    const asph = M('#3f434b', { roughness:.95 }), conc = M('#b8b5ae', { roughness:.95 }), wh = M('#f1ede4', { roughness:.6 });
+    // Startbahn mit Markierungen
+    box(25, .05, 4.6, asph, ox, .04, -6.5).castShadow = false;
+    for (let x = -10.5; x <= 10.5; x += 2.2) box(1.3, .02, .18, wh, ox + x, .075, -6.5).castShadow = false;
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(1.6, .02, .3, wh, ox + s * 11.5, .075, -8 + i * 1).castShadow = false;
+    // Vorfeld und Rollweg
+    box(17, .045, 7.5, conc, ox - 2.5, .035, 1.2).castShadow = false;
+    box(2.6, .045, 3, conc, ox + 2, .035, -3.4).castShadow = false;
+    // Hangar mit rundem Dach
+    const hm = M('#c9ced4', { metalness:.35, roughness:.45 }), hx = ox - 7.3, hz = 6.6;
+    box(10, 3.2, 6, hm, hx, 1.6, hz);
+    const roof = cyl(5, 5, 6, hm, hx, 3.2, hz, 32); roof.rotation.x = Math.PI / 2; roof.scale.set(1, 1, .42);
+    const door = box(8.6, 3.6, .1, M('#2d3748', { roughness:.6 }), hx, 1.8, hz - 3.02);
+    box(10.2, .25, .3, M('#9aa3ad'), hx, 3.3, hz - 3.05);
+    box(3.4, .7, .06, M('#4a6d8c'), hx, 4.7, hz - 2.4).rotation.x = -.35;
+    // Tower
+    const tx = ox + 10.2, tz = 8;
+    cyl(.9, 1.1, 6, M('#e3dfd6'), tx, 3, tz, 18);
+    cyl(1.9, 1.6, 1.4, M('#9fd3ff', { roughness:.1, metalness:.3, emissive:'#26506e', emissiveIntensity:.25 }), tx, 6.7, tz, 18);
+    cyl(2.1, 2.1, .25, M('#33384a'), tx, 7.5, tz, 18);
+    const bea = sph(.2, M('#ff5a4a', { emissive:'#ff2a1a', emissiveIntensity:1 }), tx, 7.9, tz); bea.castShadow = false;
+    V.anim.push(t => { bea.material.emissiveIntensity = Math.sin(t * 4) > 0 ? 1.4 : .1; });
+    // Windsack
+    cyl(.05, .05, 3, dark, ox + 10, 1.5, -2.8, 6);
+    const sock = cyl(.28, .14, 1.3, M('#e8762c'), ox + 10.6, 2.85, -2.8, 12); sock.rotation.z = Math.PI / 2;
+    V.anim.push(t => { sock.rotation.y = Math.sin(t * .8) * .35; });
+    // Einfahrt zur Straße
+    box(3, .05, 6, conc, ox + 4, .035, 7.8).castShadow = false;
+  }
 
 
   // ---------- Straße vor den Häusern ----------
   {
-    const x0 = -40, x1 = (o.house2 ? H2X : 0) + 40, len = x1 - x0, cx = (x0 + x1) / 2;
+    const x0 = -40, x1 = (o.airport ? H3X : o.house2 ? H2X : 0) + 40, len = x1 - x0, cx = (x0 + x1) / 2;
     const road = box(len, .06, 5, M('#4b4f57', { roughness:.95 }), cx, .03, 15.5); road.castShadow = false;
     const walk = M(o.snow ? '#e9eef2' : '#c9c4ba', { roughness:.95 });
     box(len, .14, 1.4, walk, cx, .07, 12.4).castShadow = false;          // Gehweg vorne an den Grundstücken
@@ -2727,6 +2800,7 @@ function build3D(){
     const pathM = M('#d8c8a6', { roughness:.95 });
     box(1.6, .05, 1.6, pathM, 0, .04, 12.4);
     if (o.house2) box(1.6, .05, 1.6, pathM, H2X, .04, 12.4);
+    if (o.airport) box(3, .05, 1.6, M('#b8b5ae', { roughness:.95 }), H3X + 4, .04, 12.4);
     if (o.garage || countOf(st, 'car')) box(3.4, .05, 1.6, M('#a7a29a', { roughness:.95 }), gx, .04, 12.4);
     // Straßenlaternen
     for (let x = x0 + 8; x < x1; x += 16){
@@ -3482,7 +3556,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-20k';
+const APP_VERSION = '2026-12-21a';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
