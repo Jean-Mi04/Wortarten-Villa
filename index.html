@@ -142,6 +142,14 @@
     .field .xtr{font-size:.66rem!important}
   }
   #gameClose{position:sticky;right:0;box-shadow:-8px 0 10px var(--ink)}
+  .uhrbox{display:flex;flex-direction:column;align-items:center;gap:.6rem;width:100%}
+  .uhrq{font-size:1.9rem;font-weight:800;text-align:center}
+  .uhrq.small{font-size:1.25rem;line-height:1.4;font-weight:700}
+  .uhropt{font-size:1.5rem}
+  .uhropt .clock{display:block;margin:0 auto}
+  .uhrword{font-size:1.15rem;line-height:1.25}
+  #setClock{cursor:grab;user-select:none;-webkit-user-select:none}
+  @media (max-width:600px){ .uhrbox .clock{width:170px;height:170px} .uhropt .clock{width:96px;height:96px} .uhrq{font-size:1.4rem} .uhrq.small{font-size:1rem} #setClock{width:190px;height:190px} }
   .fehltext{font-size:1.35rem;line-height:2.1;font-weight:600}
   .fw{font:inherit;border:0;background:none;padding:.05rem .15rem;margin-right:-.1rem;border-radius:8px;border-bottom:2px dotted #c9c2b3;color:inherit}
   .fw.sel{background:#f4e3b8}
@@ -473,6 +481,7 @@
       <button class="app" data-cat="wort"><span class="aic">🔤</span><b>Wortarten</b><small>Nomen, Verb, Adjektiv … · Präpositionen</small></button>
       <button class="app" data-cat="satz"><span class="aic">🧩</span><b>Satzglieder</b><small>Subjekt, Prädikat, Objekte, Adverbiale</small></button>
       <button class="app" data-cat="recht"><span class="aic">✏️</span><b>Rechtschreibung</b><small>Groß/klein · Fehler finden · FRESCH</small></button>
+      <button class="app" data-cat="uhr"><span class="aic">🕐</span><b>Uhr lesen</b><small>Uhrzeiten, Uhr stellen, Zeitspannen</small></button>
     </div>
     <div class="levels hidden" id="cat-wort">
       <button class="lvl" data-level="1"><b>⭐ Stufe 1</b><div class="tags" data-tags="1"></div><p style="margin:.4rem 0 0">10 € pro Wort</p></button>
@@ -483,6 +492,12 @@
     <div class="levels hidden" id="cat-satz">
       <button class="lvl" data-level="4"><b>🏆 Stufe 4: Satzglieder</b><div class="tags" data-tags="4"></div><p style="margin:.4rem 0 0">25 € pro Satzglied</p></button>
       <button class="lvl" data-level="5"><b>🏆🏆 Stufe 5: Adverbiale genau</b><div class="tags" data-tags="5"></div><p style="margin:.4rem 0 0">30 € pro Satzglied</p></button>
+    </div>
+    <div class="levels hidden" id="cat-uhr">
+      <button class="lvl" data-uhr="U1" style="background:#eef1f3"><b>🕐 Volle und halbe Stunden</b><div class="tags"><span class="tag" style="background:#4a6d8c">3 Uhr · halb 4</span></div><p style="margin:.4rem 0 0">10 € pro richtiger Antwort</p></button>
+      <button class="lvl" data-uhr="U2" style="background:#f4efe2"><b>🕒 Viertel und 5 Minuten</b><div class="tags"><span class="tag" style="background:#b07a3b">Viertel nach · Viertel vor · 5 nach</span></div><p style="margin:.4rem 0 0">10 € pro richtiger Antwort</p></button>
+      <button class="lvl" data-uhr="U3" style="background:#eef3ee"><b>👆 Uhr stellen</b><div class="tags"><span class="tag" style="background:#5b7f62">Zeiger selbst stellen</span></div><p style="margin:.4rem 0 0">10 € pro richtig gestellter Uhr</p></button>
+      <button class="lvl" data-uhr="U4" style="background:#f1eef4"><b>⏳ Zeitspannen & 24 Stunden</b><div class="tags"><span class="tag" style="background:#7a6a96">Wie lange? Wann fertig? 16:00 = 4 Uhr nachmittags</span></div><p style="margin:.4rem 0 0">10 € pro richtiger Antwort</p></button>
     </div>
     <div class="levels hidden" id="cat-recht">
       <button class="lvl" id="fehlerStart" style="background:#f4efe2"><b>🔍 Fehler finden</b><div class="tags"><span class="tag" style="background:#a65a52">falsch geschriebene Wörter finden und verbessern</span></div><p style="margin:.4rem 0 0">15 € pro verbessertem Wort</p></button>
@@ -988,7 +1003,7 @@ function updateFieldTrans(){
 }
 function updateSentTrans(){
   const box = $('sentTrans'); if (!box) return;
-  if (level === 'T' || level === 'F' || level === 'R'){ box.classList.add('hidden'); return; }
+  if (typeof level === 'string' && level !== 'P'){ box.classList.add('hidden'); return; }
   if (level === 'P'){
     const t = prep && prep.tasks[prep.i], m = t && PREP_TR[t.text], L = LANGS[save.lang];
     const show = fullTrans() && m && m[save.lang];
@@ -1173,7 +1188,7 @@ function applyTransSetting(){
   if (level === 'P'){ $('taskLabel').textContent = 'Welche Präposition passt? Tippe auf die richtige Antwort.'; return; }
   if (level === 'T'){ $('taskLabel').textContent = 'Schreib diesen Text unten richtig ab – mit Groß- und Kleinbuchstaben.'; return; }
   if (level === 'F'){ $('taskLabel').textContent = 'In diesem Text sind Wörter falsch geschrieben. Tippe sie an und verbessere sie.'; return; }
-  if (level === 'R') return;
+  if (level === 'R' || (typeof level === 'string' && level[0] === 'U')) return;
   if (quiz) return;
   if (reverse){ $('taskLabel').textContent = '🔄 Andersherum: Ziehe jede Kategorie auf ' + (level >= 4 ? 'das passende Satzglied.' : 'das passende Wort.') + ' Du kannst eine Kategorie auch mehrmals benutzen.'; return; }
   $('taskLabel').textContent = (level >= 4 ? 'Ziehe jedes Satzglied in das richtige Feld.' : 'Ziehe jedes Wort in das richtige Feld.') +
@@ -1789,6 +1804,7 @@ function nextTask(){
   else if (level === 'T') startCaps();
   else if (level === 'F') startFehler();
   else if (level === 'R') startFresch();
+  else if (UHR_LEVELS[level]) startUhr(level);
   else if (quizCounter && quizCounter % QUIZ_EVERY === 0 && quizShownAt !== quizCounter){ quizShownAt = quizCounter; startQuiz(); }
   else { sIdx++; loadSentence(); }
 }
@@ -2046,6 +2062,214 @@ function frDone(){
   stat('R', 'done');
   const bonus = fr.perfect ? 20 : 0; save.money += bonus;
   taskDone(fr.earned + bonus, addTime(TASK_TIME));
+}
+
+/* ================= Uhr lesen ================= */
+const UHR_LEVELS = {
+  U1:{ name:'🕐 Volle und halbe Stunden', mins:[0, 30], types:['A','B','C'] },
+  U2:{ name:'🕒 Viertel und 5 Minuten', mins:[0,5,10,15,20,25,30,35,40,45,50,55], types:['A','B','C','B'] },
+  U3:{ name:'👆 Uhr stellen', mins:[0,5,10,15,20,25,30,35,40,45,50,55], types:['D'] },
+  U4:{ name:'⏳ Zeitspannen & 24 Stunden', types:['E1','E2','E3'] }
+};
+const UHR_ROUND = 8, UHR_PAY = 10;
+const H_WORD = ['zwölf','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+const h12 = h => ((h % 12) + 12) % 12 || 12;
+const pad2 = n => String(n).padStart(2, '0');
+const digital = (h, m) => h12(h) + ':' + pad2(m);
+function timeWords(h, m){
+  const hw = x => H_WORD[h12(x)], nx = h + 1;
+  switch (m){
+    case 0:  return (h12(h) === 1 ? 'ein' : hw(h)) + ' Uhr';
+    case 5:  return 'fünf nach ' + hw(h);
+    case 10: return 'zehn nach ' + hw(h);
+    case 15: return 'Viertel nach ' + hw(h);
+    case 20: return 'zwanzig nach ' + hw(h);
+    case 25: return 'fünf vor halb ' + hw(nx);
+    case 30: return 'halb ' + hw(nx);
+    case 35: return 'fünf nach halb ' + hw(nx);
+    case 40: return 'zwanzig vor ' + hw(nx);
+    case 45: return 'Viertel vor ' + hw(nx);
+    case 50: return 'zehn vor ' + hw(nx);
+    case 55: return 'fünf vor ' + hw(nx);
+  }
+  return digital(h, m);
+}
+function clockSVG(h, m, size, id){
+  const ha = (h12(h) % 12 + m / 60) * 30, ma = m * 6;
+  let t = '';
+  for (let i = 0; i < 60; i++){
+    const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 88 : 82, w = i % 5 ? 1.5 : 3.5;
+    t += `<line x1="${100 + Math.sin(a) * r1}" y1="${100 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 93}" y2="${100 - Math.cos(a) * 93}" stroke="#33384a" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  for (let n = 1; n <= 12; n++){
+    const a = n * 30 * Math.PI / 180;
+    t += `<text x="${100 + Math.sin(a) * 68}" y="${100 - Math.cos(a) * 68 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#33384a" font-family="inherit">${n}</text>`;
+  }
+  return `<svg class="clock" ${id ? 'id="' + id + '"' : ''} viewBox="0 0 200 200" width="${size}" height="${size}" aria-label="Uhr">
+    <circle cx="100" cy="100" r="97" fill="#fffdf7" stroke="#33384a" stroke-width="5"/>${t}
+    <line class="hh" x1="100" y1="100" x2="100" y2="52" stroke="#33384a" stroke-width="9" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>
+    <line class="mh" x1="100" y1="100" x2="100" y2="22" stroke="#a65a52" stroke-width="5.5" stroke-linecap="round" transform="rotate(${ma} 100 100)"/>
+    <circle cx="100" cy="100" r="7" fill="#33384a"/></svg>`;
+}
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+// typische Verwechslungen als falsche Antworten
+function uhrWrong(h, m, mins){
+  const c = [], addC = (hh, mm) => { mm = ((mm % 60) + 60) % 60; if (mins && !mins.includes(mm)) return; c.push([h12(hh), mm]); };
+  addC(m / 5 || 12, (h12(h) % 12) * 5);          // Zeiger vertauscht
+  addC(h + 1, m); addC(h - 1, m);                 // Stunde falsch (z. B. bei „halb“)
+  addC(h, (m + 30) % 60); addC(h, 60 - m);
+  addC(h + 2, m); addC(h, m + 15); addC(h - 1, 60 - m);
+  const key = x => x[0] + ':' + x[1], seen = new Set([key([h12(h), m])]), out = [];
+  for (const x of c) if (!seen.has(key(x))){ seen.add(key(x)); out.push(x); }
+  return shuffle(out).slice(0, 3);
+}
+let uhr = null;   // { lv, i, earned, perfect, tasks }
+function startUhr(lv){
+  showScreen(null);
+  reverse = false; $('game').classList.remove('rev', 'capsmain', 'typing');
+  level = lv; curSi = -1;
+  const L = UHR_LEVELS[lv], tasks = [];
+  for (let i = 0; i < UHR_ROUND; i++){
+    const type = L.types[i % L.types.length];
+    const h = 1 + Math.floor(Math.random() * 12), m = L.mins ? rnd(L.mins) : 0;
+    tasks.push({ type, h, m });
+  }
+  uhr = { lv, i:0, earned:0, perfect:true, tasks:shuffle(tasks) };
+  $('lvlPill').textContent = L.name;
+  applyTransSetting();
+  loadUhr();
+}
+function uhrPay(el){
+  const t = uhr.tasks[uhr.i], pay = t.tries ? Math.round(UHR_PAY / 2) : UHR_PAY;
+  save.money += pay; uhr.earned += pay; persist(); updateMoney(); flyCoin(el, '+' + pay + ' €'); stat('U', 'right');
+  beep(660,.08); setTimeout(() => beep(880,.1), 70);
+}
+function uhrWrongTap(el, msg){
+  const t = uhr.tasks[uhr.i]; t.tries = (t.tries || 0) + 1; uhr.perfect = false; stat('U', 'wrong');
+  if (el.tagName === 'BUTTON' && !el.classList.contains('big')){ el.disabled = true; el.classList.add('wrongb'); }
+  penalty(el); beep(200,.2,'sawtooth');
+  $('feedback').style.color = '#a65a52'; $('feedback').textContent = msg + ' −' + WRONG_PENALTY + ' €';
+}
+function uhrNext(){
+  setTimeout(() => { if (!uhr || level !== uhr.lv) return; uhr.i++; if (uhr.i < uhr.tasks.length) loadUhr(); else uhrDone(); }, 1300);
+}
+const UHR_TIP = 'Tipp: Der lange rote Zeiger zeigt die Minuten, der kurze Zeiger die Stunden.';
+function loadUhr(){
+  const t = uhr.tasks[uhr.i];
+  $('progPill').textContent = 'Aufgabe ' + (uhr.i + 1) + ' / ' + uhr.tasks.length;
+  $('feedback').textContent = '';
+  const f = $('fields'); f.innerHTML = ''; f.classList.remove('capsmode'); f.classList.add('optgrid');
+  const box = $('sentence'), opts = (list, render, isRight, why) => {
+    for (const o of list){
+      const b = document.createElement('button'); b.className = 'optbtn uhropt'; b.innerHTML = render(o);
+      b.onclick = () => {
+        if (b.disabled || t.done) return;
+        if (isRight(o)){ t.done = true; b.classList.add('right'); uhrPay(b);
+          $('feedback').style.color = '#5b7f62'; $('feedback').textContent = 'Richtig! ' + why; uhrNext(); }
+        else uhrWrongTap(b, 'Leider falsch. ' + UHR_TIP);
+      };
+      f.appendChild(b);
+    }
+  };
+  const right = [h12(t.h), t.m], all = shuffle([right, ...uhrWrong(t.h, t.m, UHR_LEVELS[uhr.lv].mins)]);
+  const same = o => o[0] === right[0] && o[1] === right[1];
+  const why = `Es ist ${digital(t.h, t.m)} – also „${timeWords(t.h, t.m)}“.`;
+  if (t.type === 'A'){
+    $('taskLabel').textContent = 'Wie spät ist es? Wähle die richtige Uhrzeit.';
+    box.innerHTML = `<div class="uhrbox">${clockSVG(t.h, t.m, 210)}</div>`;
+    opts(all, o => digital(o[0], o[1]), same, why);
+  } else if (t.type === 'B'){
+    $('taskLabel').textContent = 'Wie sagt man zu dieser Uhrzeit?';
+    box.innerHTML = `<div class="uhrbox">${clockSVG(t.h, t.m, 210)}</div>`;
+    opts(all, o => '<span class="uhrword">' + timeWords(o[0], o[1]) + '</span>', same, why);
+  } else if (t.type === 'C'){
+    $('taskLabel').textContent = 'Welche Uhr zeigt diese Uhrzeit?';
+    box.innerHTML = `<div class="uhrbox"><div class="uhrq">${timeWords(t.h, t.m)}</div></div>`;
+    opts(all, o => clockSVG(o[0], o[1], 120), same, why);
+  } else if (t.type === 'D') loadUhrSet(t);
+  else loadUhrSpan(t, opts);
+}
+// Uhr stellen: Minutenzeiger ziehen, Stunde mit Knöpfen
+function loadUhrSet(t){
+  const asWords = Math.random() < .5;
+  $('taskLabel').textContent = 'Stelle die Uhr: Zieh den langen roten Zeiger. Die Stunde stellst du mit den Knöpfen.';
+  let ch = 12, cm = 0;
+  $('sentence').innerHTML = `<div class="uhrbox"><div class="uhrq">${asWords ? timeWords(t.h, t.m) : digital(t.h, t.m)}</div><div id="setWrap">${clockSVG(ch, cm, 230, 'setClock')}</div></div>`;
+  const f = $('fields'); f.classList.remove('optgrid'); f.classList.add('capsmode');
+  f.innerHTML = `<div class="capsbox"><div class="capsbtns" style="justify-content:center">
+    <button class="tipBtn" id="hMinus">◀ Stunde</button><button class="tipBtn" id="mMinus">−5 Min.</button>
+    <button class="tipBtn" id="mPlus">+5 Min.</button><button class="tipBtn" id="hPlus">Stunde ▶</button></div>
+    <div class="capsbtns" style="justify-content:center"><button class="big" id="setCheck">✔ Prüfen</button></div></div>`;
+  const draw = () => {
+    const svg = $('setClock'); if (!svg) return;
+    svg.querySelector('.hh').setAttribute('transform', `rotate(${(h12(ch) % 12 + cm / 60) * 30} 100 100)`);
+    svg.querySelector('.mh').setAttribute('transform', `rotate(${cm * 6} 100 100)`);
+  };
+  const setM = nm => { nm = ((nm % 60) + 60) % 60; if (cm >= 45 && nm < 15) ch++; else if (cm < 15 && nm >= 45) ch--; cm = nm; draw(); };
+  $('hMinus').onclick = () => { ch--; draw(); }; $('hPlus').onclick = () => { ch++; draw(); };
+  $('mMinus').onclick = () => setM(cm - 5); $('mPlus').onclick = () => setM(cm + 5);
+  const svg = $('setClock'); svg.style.touchAction = 'none'; let drag = false;
+  const at = e => { const r = svg.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    let a = Math.atan2(x, -y) * 180 / Math.PI; if (a < 0) a += 360; setM(Math.round(a / 30) * 5 % 60); };
+  svg.addEventListener('pointerdown', e => { drag = true; try { svg.setPointerCapture(e.pointerId); } catch(err){} at(e); });
+  svg.addEventListener('pointermove', e => { if (drag) at(e); });
+  svg.addEventListener('pointerup', () => drag = false); svg.addEventListener('pointercancel', () => drag = false);
+  $('setCheck').onclick = () => {
+    if (t.done) return;
+    if (h12(ch) === h12(t.h) && cm === t.m){ t.done = true; uhrPay($('setCheck'));
+      $('feedback').style.color = '#5b7f62'; $('feedback').textContent = `Richtig! ${digital(t.h, t.m)} – „${timeWords(t.h, t.m)}“.`; uhrNext(); }
+    else if (cm === t.m) uhrWrongTap($('setCheck'), 'Die Minuten stimmen, aber die Stunde noch nicht.' + (t.m >= 25 ? ' Denk dran: Bei „halb acht“ steht der kurze Zeiger zwischen 7 und 8!' : ''));
+    else uhrWrongTap($('setCheck'), 'Der lange Zeiger steht noch nicht richtig.' + (t.m === 30 ? ' Bei „halb“ zeigt er auf die 6.' : t.m === 15 ? ' Bei „Viertel nach“ zeigt er auf die 3.' : t.m === 45 ? ' Bei „Viertel vor“ zeigt er auf die 9.' : ''));
+  };
+}
+// Zeitspannen und 24-Stunden-Zeit
+const fmtDur = min => { const h = Math.floor(min / 60), m = min % 60;
+  return [h ? h + (h === 1 ? ' Stunde' : ' Stunden') : '', m ? m + ' Minuten' : ''].filter(Boolean).join(' '); };
+const t24 = min => { min = ((min % 1440) + 1440) % 1440; return Math.floor(min / 60) + ':' + pad2(min % 60); };
+const SPAN_END = [
+  ['🎬', 'Der Film beginnt um {s} und dauert {d}. Wann ist er zu Ende?'],
+  ['🚌', 'Der Bus fährt um {s} los. Die Fahrt dauert {d}. Wann kommt er an?'],
+  ['⚽', 'Das Fußballtraining beginnt um {s} und dauert {d}. Wann ist es vorbei?'],
+  ['🎂', 'Der Kuchen kommt um {s} in den Ofen und backt {d}. Wann ist er fertig?'],
+  ['🏊', 'Lena geht um {s} ins Schwimmbad und bleibt {d}. Wann geht sie nach Hause?']
+];
+const SPAN_LEN = [
+  ['🏫', 'Der Unterricht beginnt um {s}. Die große Pause ist um {e}. Wie lange dauert es bis zur Pause?'],
+  ['🚆', 'Der Zug fährt um {s} ab und kommt um {e} an. Wie lange dauert die Fahrt?'],
+  ['🎮', 'Tom spielt von {s} bis {e}. Wie lange spielt er?'],
+  ['🛒', 'Mama geht um {s} einkaufen und ist um {e} zurück. Wie lange war sie weg?']
+];
+const DAYPART = [['morgens', 6, 11], ['mittags', 12, 13], ['nachmittags', 14, 17], ['abends', 18, 22]];
+function loadUhrSpan(t, opts){
+  const box = $('sentence');
+  const durs = [15, 20, 30, 40, 45, 60, 75, 90, 105, 120], start = (7 + Math.floor(Math.random() * 12)) * 60 + rnd([0, 15, 30, 45, 10, 40]);
+  if (t.type === 'E1'){
+    const [ic, txt] = rnd(SPAN_END), d = rnd(durs), e = start + d;
+    $('taskLabel').textContent = 'Wann ist es zu Ende?';
+    box.innerHTML = `<div class="uhrbox"><div class="uhrq small">${ic} ${txt.replace('{s}', t24(start) + ' Uhr').replace('{d}', fmtDur(d))}</div></div>`;
+    const list = shuffle([e, e + 60, e - 15, e + 15, e + 30].filter((x, i, a) => a.indexOf(x) === i).slice(0, 4));
+    opts(list.includes(e) ? list : [e, ...list.slice(0, 3)], x => t24(x) + ' Uhr', x => x === e, `${t24(start)} Uhr + ${fmtDur(d)} = ${t24(e)} Uhr.`);
+  } else if (t.type === 'E2'){
+    const [ic, txt] = rnd(SPAN_LEN), d = rnd(durs), e = start + d;
+    $('taskLabel').textContent = 'Wie lange dauert es?';
+    box.innerHTML = `<div class="uhrbox"><div class="uhrq small">${ic} ${txt.replace('{s}', t24(start) + ' Uhr').replace('{e}', t24(e) + ' Uhr')}</div></div>`;
+    const cand = [d, d + 15, d - 15, d + 30, d + 60, d - 10].filter((x, i, a) => x > 0 && a.indexOf(x) === i);
+    const list = shuffle([d, ...shuffle(cand.filter(x => x !== d)).slice(0, 3)]);
+    opts(list, fmtDur, x => x === d, `Von ${t24(start)} bis ${t24(e)} Uhr sind es ${fmtDur(d)}.`);
+  } else {
+    const [part, a, b] = rnd(DAYPART), H = a + Math.floor(Math.random() * (b - a + 1)), m = rnd([0, 15, 30, 45]);
+    const said = m === 0 ? `${h12(H) === 1 ? 'ein' : H_WORD[h12(H)]} Uhr ${part}` : `${timeWords(H, m)} ${part}`;
+    $('taskLabel').textContent = 'Wie schreibt man diese Uhrzeit digital (24 Stunden)?';
+    box.innerHTML = `<div class="uhrbox"><div class="uhrq">🗣️ „${said}“</div></div>`;
+    const v = H * 60 + m, other = H >= 12 ? v - 720 : v + 720;
+    const list = shuffle([v, other, v + 60, v - 60].filter((x, i, arr) => arr.indexOf(x) === i && x >= 0 && x < 1440));
+    opts(list, x => t24(x), x => x === v, `${part[0].toUpperCase() + part.slice(1)} ${digital(H, m)} ist ${t24(v)} Uhr.` + (H >= 12 ? ` Nach 12 Uhr zählt man weiter: ${h12(H)} + 12 = ${H}.` : ''));
+  }
+}
+function uhrDone(){
+  stat('U', 'done');
+  const bonus = uhr.perfect ? 20 : 0; save.money += bonus;
+  taskDone(uhr.earned + bonus, addTime(TASK_TIME));
 }
 
 /* ================= Shop ================= */
@@ -3215,6 +3439,7 @@ $('prepStart').onclick = startPrep;
 $('capsStart').onclick = startCaps;
 $('fehlerStart').onclick = startFehler;
 $('freschStart').onclick = startFresch;
+document.querySelectorAll('[data-uhr]').forEach(b => b.onclick = () => startUhr(b.dataset.uhr));
 $('villaClose').onclick = () => $('nextBtn').onclick();
 $('nextBtn').onclick = () => {
   const mode = $('nextBtn').dataset.mode; $('nextBtn').dataset.mode = '';
@@ -3253,14 +3478,14 @@ function needTime(){
   toast('⏰ Keine Zeit mehr übrig. Für jede geschaffte Aufgabe beim Lernen bekommst du 1 Minute!');
   return false;
 }
-const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht', F:'recht', R:'recht' };
-const CAT_NAME = { wort:'🔤 Wortarten', satz:'🧩 Satzglieder', recht:'✏️ Rechtschreibung' };
+const CAT_OF = { 1:'wort', 2:'wort', 3:'wort', P:'wort', 4:'satz', 5:'satz', T:'recht', F:'recht', R:'recht', U1:'uhr', U2:'uhr', U3:'uhr', U4:'uhr' };
+const CAT_NAME = { wort:'🔤 Wortarten', satz:'🧩 Satzglieder', recht:'✏️ Rechtschreibung', uhr:'🕐 Uhr lesen' };
 let learnCat = null;
 function showLearn(cat){
   learnCat = cat || null;
   showScreen('startOv');
   $('learnCats').classList.toggle('hidden', !!learnCat);
-  ['wort','satz','recht'].forEach(c => $('cat-' + c).classList.toggle('hidden', c !== learnCat));
+  ['wort','satz','recht','uhr'].forEach(c => $('cat-' + c).classList.toggle('hidden', c !== learnCat));
   $('learnTitle').textContent = learnCat ? CAT_NAME[learnCat] : '📚 Lernen';
 }
 document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => showLearn(b.dataset.cat));
@@ -3442,7 +3667,7 @@ async function openClass(){
   }
 }
 /* ================= Lehrkraft-Zugang ================= */
-const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein'],['F','Fehler finden'],['R','FRESCH'],['K','Kategorien-Check']];
+const STAT_COLS = [['1','Stufe 1'],['2','Stufe 2'],['3','Stufe 3'],['4','Stufe 4'],['5','Stufe 5'],['P','Präp.'],['T','Groß/klein'],['F','Fehler finden'],['R','FRESCH'],['U','Uhr lesen'],['K','Kategorien-Check']];
 let teacherPass = null, teacherRows = [], teacherClass = '';
 try { teacherPass = sessionStorage.getItem('villa_teacher'); } catch(e){}
 function openTeacher(){
@@ -3569,7 +3794,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-21c';
+const APP_VERSION = '2026-12-21d';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
