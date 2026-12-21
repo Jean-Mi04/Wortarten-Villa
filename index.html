@@ -316,6 +316,9 @@
   #topBtn.on{background:var(--ink);color:#fff}
   #view3d.top #houseBtns{top:3.2rem}
   #view3d.top #fpBtn{display:none}
+  .houseSw{display:flex;gap:.4rem;margin-bottom:.5rem}
+  .houseSw button{flex:1;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:.5rem;font-weight:800;font-size:1rem}
+  .houseSw button.on{background:var(--ink);color:#fff}
   #selPanel{background:#fff;border-radius:16px;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.5rem;border:3px solid var(--gold)}
   .selHead{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
   .selHead b{font-size:1.15rem}
@@ -1015,7 +1018,6 @@ function articleTrans(word, lang){
 const CATS = [
   { id:'colors', label:'🎨 Farben' },
   { id:'build',  label:'🏗️ Bauen' },
-  { id:'build2', label:'🏘️ Bauen: Haus 2', needs:'house2' },
   { id:'garden', label:'🌳 Garten' },
   { id:'fun',    label:'⚽ Freizeit' },
   { id:'extras', label:'🐾 Tiere & Fahrzeuge' },
@@ -2092,7 +2094,7 @@ function renderShop(){
   const s = $('shopList'); s.innerHTML = '';
   for (const c of CATS){
     if (c.needs && !save.owned[c.needs]) continue;
-    const all = SHOP.filter(x => x.cat === c.id), own = all.filter(x => save.owned[x.id] || countOf(save, x.id)).length;
+    const all = SHOP.filter(x => x.cat === c.id || (c.id === 'build' && x.cat === 'build2' && save.owned.house2)), own = all.filter(x => save.owned[x.id] || countOf(save, x.id)).length;
     accSection(s, c.label, all.length ? own + ' / ' + all.length : '', shopTab === c.id,
       () => { shopTab = shopTab === c.id ? null : c.id; renderShop(); }, b => (c.id === 'colors' ? shopColors : shopItems)(b, c.id));
   }
@@ -2114,7 +2116,18 @@ function shopColors(s){
   colorRow('Wand', WALLS, 'wall'); colorRow('Dach', ROOFS, 'roof'); colorRow('Tür', DOORS, 'door');
   if (save.owned.house2){ colorRow('Haus 2: Wand', WALLS, 'wall2'); colorRow('Haus 2: Dach', ROOFS, 'roof2'); colorRow('Haus 2: Tür', DOORS, 'door2'); }
 }
+let shopHouse = 1;   // welches Haus wird unter „Bauen“ gerade bearbeitet
 function shopItems(s, cat){
+  if (cat === 'build' && save.owned.house2){
+    const sw = document.createElement('div'); sw.className = 'houseSw';
+    for (const n of [1, 2]){
+      const b = document.createElement('button'); b.textContent = '🏠 Haus ' + n; b.className = shopHouse === n ? 'on' : '';
+      b.onclick = () => { shopHouse = n; focusHouse(n); renderShop(); };
+      sw.appendChild(b);
+    }
+    s.appendChild(sw);
+    if (shopHouse === 2) cat = 'build2';
+  } else if (cat === 'build') shopHouse = 1;
   for (const it of SHOP.filter(x => x.cat === cat)){
     const multi = MOVABLE.has(it.id), n = multi ? countOf(save, it.id) : 0;
     const owned = multi ? n > 0 : !!save.owned[it.id], locked = it.needs && !save.owned[it.needs];
@@ -2142,7 +2155,7 @@ function shopItems(s, cat){
       if (multi){ uid = save.nextUid++; save.inst.push({ uid, id: it.id }); } else save.owned[it.id] = true;
       persist(); updateMoney(); build3D(); renderShop();
       if (uid) selectPlace(uid);
-      if (it.id === 'house2') focusHouse(2);
+      if (it.id === 'house2'){ shopHouse = 2; renderShop(); focusHouse(2); }
       if (it.id === 'airport'){ for (const j of save.inst) if (j.id === 'jet'){ j.x = H3X + 2; j.z = 1.5; j.r = 0; } persist(); build3D(); focusHouse(3); }
       if (it.id === 'jet' && save.owned.airport){ const j = save.inst.find(i => i.uid === uid); j.x = H3X + 2; j.z = 1.5; persist(); build3D(); selectPlace(uid); focusHouse(3); }
       if (it.id === 'fpv'){ updateFpBtn(); setFp(true); toast('🚶 Mit den Pfeilen laufen, mit dem Finger umsehen. „Ich-Ansicht“ oben rechts schaltet zurück.'); }
@@ -2277,7 +2290,7 @@ function init3D(){
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (V.fp) return; setZoom(V.dist + e.deltaY * 0.03); }, { passive:false });
   $('zoomIn').onclick = () => setZoom(V.dist - 4);
-  $('focus1').onclick = () => focusHouse(1);
+  $('focus1').onclick = () => { focusHouse(1); if (shopHouse !== 1){ shopHouse = 1; renderShop(); } };
   $('fpBtn').onclick = () => setFp(!V.fp);
   $('topBtn').onclick = () => setTop(!V.top);
   V.keys = {};
@@ -2292,7 +2305,7 @@ function init3D(){
     e.preventDefault(); V.keys[d] = down;
   };
   window.addEventListener('keydown', keyHandler(true)); window.addEventListener('keyup', keyHandler(false));
-  $('focus2').onclick = () => focusHouse(2);
+  $('focus2').onclick = () => { focusHouse(2); if (shopHouse !== 2){ shopHouse = 2; renderShop(); } };
   $('focus3').onclick = () => focusHouse(3);
   $('zoomOut').onclick = () => setZoom(V.dist + 4);
   window.addEventListener('resize', size3D);
@@ -3556,7 +3569,7 @@ updateMoney(); applyTransSetting();
 goHome();   // App startet mit Anmeldung bzw. Startbildschirm
 
 // Neue Version auf GitHub? Dann sofort laden (Browser und Startbildschirm-Apps merken sich die alte Seite sonst eine Weile)
-const APP_VERSION = '2026-12-21b';
+const APP_VERSION = '2026-12-21c';
 async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
